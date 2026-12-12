@@ -1,5 +1,5 @@
 // «Коммуналка» — сервер. Страница (то, что видно) лежит на GitHub Pages: PAGE_URL ниже.
-// Здесь только данные и доступ: таблица «Коммуналка — данные», проверка ключа из ссылки, файлы на Диске.
+// Здесь только данные и доступ: таблица «Коммуналка — данные» и проверка ключа из ссылки. PDF и копии данных делает сама страница.
 // Страница обращается сюда запросами (doPost) без входа в Google, поэтому открывается при любом аккаунте.
 // Развертывание: веб-приложение, «Выполнять от имени: Я», «У кого есть доступ: Все». Новое развертывание НЕ создавать —
 // изменения выпускать через «Управление развертываниями → карандаш → Новая версия», иначе сменится адрес сервера.
@@ -31,7 +31,7 @@ function newTenantLink() { PROPS.setProperty('TENANT_KEY', Utilities.getUuid().r
 
 // Все запросы страницы: {fn, args} → {ok, result} или {ok: false, error}. Доступ проверяется в каждой функции по ключу.
 function doPost(e) {
-  const api = {api_load: api_load, api_set: api_set, api_del: api_del, api_file: api_file};
+  const api = {api_load: api_load, api_set: api_set, api_del: api_del};
   let out;
   try {
     const q = JSON.parse(e.postData.contents), f = api[q && q.fn];
@@ -98,16 +98,4 @@ function api_del(k, col, id) {
     for (let i = ids.length - 1; i >= 0; i--) if (ids[i][0] === col && String(ids[i][1]) === id) sh.deleteRow(i + 2);
     return true;
   } finally { lock.releaseLock(); }
-}
-
-// PDF и копия данных: файл кладётся в папку «Коммуналка — файлы» на вашем Диске.
-// PDF открывается по ссылке всем, у кого она есть (чтобы жилец мог скачать свой счёт); копия данных — только вам.
-function api_file(k, name, b64, mime) {
-  const role = role_(k), pdf = mime === 'application/pdf';
-  if (role !== 'owner' && !pdf) throw new Error('только просмотр');
-  if (b64.length > 8000000) throw new Error('файл слишком большой');
-  const it = DriveApp.getFoldersByName('Коммуналка — файлы'), folder = it.hasNext() ? it.next() : DriveApp.createFolder('Коммуналка — файлы');
-  const f = folder.createFile(Utilities.newBlob(Utilities.base64Decode(b64), mime, String(name).slice(0, 120)));
-  if (pdf) f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-  return f.getUrl();
 }
