@@ -1,0 +1,976 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Коммуналка</title>
+<meta name="claude:search" content="Учёт коммунальных платежей для сдаваемых квартир: вводишь показания счётчиков, приложение считает газ, воду, свет, ОСББ и другие услуги по тарифам и показывает было, стало, расход, тариф и сумму. История месяцев, оплаты и долг жильца, поставщики и тарифы с датами. Похоже на домашнюю бухгалтерию или калькулятор коммуналки.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2f4f6,#0f1113);--card:light-dark(#fff,#1a1d21);--ink:light-dark(#14171a,#eef1f4);--mut:light-dark(#68717d,#98a2ae);--line:light-dark(#e5e8ec,#2a2f35);--soft:light-dark(#f5f7f9,#22262b);--acc:light-dark(#1d5fd6,#5b93ff);--accInk:#fff;--ok:light-dark(#157a3c,#4ad07f);--okbg:light-dark(#dcf5e5,#153222);--wa:light-dark(#9a5a00,#f2b44a);--wabg:light-dark(#fdf0d2,#3a2c10);--bad:light-dark(#b42318,#ff7b6e);--badbg:light-dark(#fde4e1,#3b1714)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,"SF Pro Text",Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
+#app{max-width:680px;margin:0 auto;padding:12px max(16px,env(safe-area-inset-right,0px)) calc(88px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+h1{font-size:32px;line-height:1.1;letter-spacing:-.02em;margin:4px 0 12px}
+h2{font-size:14px;color:var(--mut);font-weight:600;margin:22px 0 8px}
+.top{display:flex;align-items:center;gap:8px;min-height:44px}
+.back{background:none;border:0;color:var(--acc);font:inherit;font-weight:600;padding:10px 0;cursor:pointer}
+.sub{color:var(--mut);font-size:14px}
+.card{background:var(--card);border-radius:12px;padding:14px 16px;margin-bottom:8px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.row>h1{margin:4px 0}.row:has(>h1){margin-bottom:12px}.row:has(>h1)+.sub,.row:has(>h1)+.note{margin-top:-8px;margin-bottom:12px}
+.tap{cursor:pointer;border:0;width:100%;text-align:left;font:inherit;color:inherit}
+.tap:hover{background:var(--soft)}
+.b{font-weight:600}.m{color:var(--mut);font-size:14px}.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.amt{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill{font-size:13px;font-weight:600;padding:3px 9px;border-radius:99px;white-space:nowrap;display:inline-block}
+.p-ok{background:var(--okbg);color:var(--ok)}.p-wa{background:var(--wabg);color:var(--wa)}.p-bad{background:var(--badbg);color:var(--bad)}.p-n{background:var(--soft);color:var(--mut)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px}
+.chip{border:0;font:inherit;font-size:14px;font-weight:600;padding:9px 14px;border-radius:99px;background:var(--card);color:var(--ink);white-space:nowrap;cursor:pointer}
+.card .chip,.card .btn:not(.p):not(.d){background:var(--soft)}.chip.on,.card .chip.on{background:var(--ink);color:var(--bg)}
+.chain{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:end;margin:10px 0 6px}
+.chain .arr{color:var(--mut);padding-bottom:12px}
+label.f{display:block;font-size:13px;color:var(--mut)}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--soft);border:1.5px solid var(--line);border-radius:10px;padding:9px 10px;width:100%;min-height:44px;font-variant-numeric:tabular-nums}
+input:focus,select:focus{outline:none;border-color:var(--acc);background:var(--card)}
+input[readonly]{border-color:transparent}
+.calc{font-size:14px;color:var(--mut);font-variant-numeric:tabular-nums}
+.calc div{display:flex;justify-content:space-between;gap:8px}.calc div>span:first-child{min-width:0;overflow-wrap:anywhere}.calc div>.n{flex:0 0 auto}
+.msg{font-size:14px;margin-top:6px}.msg.w{color:var(--wa)}.msg.e{color:var(--bad)}
+.tot{background:var(--card);color:var(--ink);border:1.5px solid color-mix(in srgb,var(--acc) 55%,transparent);border-radius:12px;padding:16px;margin:0 0 8px}
+.tot .m{color:var(--mut)}
+.big{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}
+.bar>div{max-width:680px;margin:0 auto;display:flex;gap:8px;padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}.bar .btn{white-space:nowrap;flex:1 1 auto;padding-left:10px;padding-right:10px}.lrow{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:8px 0;border-top:1px solid var(--line);color:var(--acc);text-decoration:none;font-weight:600}.lrow:first-child{border-top:0}.lrow .ar{color:var(--mut);flex:0 0 auto}.kv{padding:7px 0;border-top:1px solid var(--line)}.kv .m{font-size:13px}.kv div:last-child{overflow-wrap:anywhere}.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.acts .btn{flex:0 0 auto;display:inline-flex;align-items:center;min-height:40px;padding:8px 10px;font-size:14px;font-weight:500;background:var(--soft);border:0;color:var(--ink)}.acts .btn .ic{color:var(--mut)}.acts .btn.lk{color:var(--acc)}.lk{background:var(--soft);color:var(--acc);border:0;text-decoration:none;display:inline-flex;align-items:center}
+.btn{flex:1;font:inherit;font-weight:600;border:0;border-radius:12px;min-height:44px;padding:10px 14px;background:var(--card);color:var(--ink);cursor:pointer}
+.step{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px dashed var(--line)}.chk{flex:0 0 auto;width:30px;height:30px;margin:7px;border-radius:8px;border:2px solid var(--mut);background:var(--card);color:var(--accInk);font:inherit;font-weight:800;cursor:pointer;padding:0}.chk.on{background:var(--ok);border-color:var(--ok)}.step.dn .b{text-decoration:line-through;color:var(--mut)}
+.trow{display:flex;align-items:center;gap:4px;min-height:56px;border-top:1px solid var(--line)}.card>.trow:first-child{border-top:0}.trow .chk{margin:6px 6px 6px 0}.tmain{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;text-align:left;background:none;border:0;padding:8px 0;font:inherit;color:inherit;cursor:pointer;min-height:44px}.tmain .m{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.cp{flex:0 0 auto;width:44px;height:44px;border:0;background:none;color:var(--acc);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}.cp .ic{width:20px;height:20px}.chev{flex:0 0 auto;width:18px;text-align:center;color:var(--mut)}.trow.dn .b{color:var(--mut)}.tdet{padding:0 0 12px 46px}
+.btn.p{background:var(--acc);color:var(--accInk)}.btn.d{color:var(--bad)}.btn.s{flex:0 0 auto}
+.btn:disabled{opacity:.45;cursor:default}
+.link{background:none;border:0;color:var(--acc);font:inherit;font-weight:600;padding:8px 0;cursor:pointer}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid3{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:6px;align-items:end;margin-top:6px}
+.per{border-left:3px solid var(--line);padding-left:12px;margin-top:12px}
+.per.cur{border-color:var(--acc)}
+.x{background:none;border:0;color:var(--mut);font-size:20px;min-width:44px;min-height:44px;cursor:pointer}
+.pen{background:none;border:0;color:var(--acc);min-width:44px;min-height:44px;margin:-10px -12px -10px 0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}.pen .ic{width:22px;height:22px}
+.ic{width:18px;height:18px;flex:0 0 auto;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.btn .ic,.lk .ic{margin-right:5px}.lrow .ic{color:var(--mut)}
+.how{white-space:pre-line}.how.clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal}.link.more{font-size:14px;padding:4px 0}
+.cnt{flex:0 0 auto;font-size:14px;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}.trow.dn .cnt{color:var(--ok)}.card.ed{outline:2px solid var(--acc)}.lh{align-items:flex-start}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center;z-index:9}
+.sheet>div{background:var(--bg);width:100%;max-width:680px;border-radius:20px 20px 0 0;padding:18px max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));max-height:90vh;overflow:auto}
+textarea[data-d]{font:inherit;font-size:15px;line-height:1.45}textarea{font:14px/1.45 ui-monospace,Menlo,monospace;width:100%;min-height:260px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:10px}
+.note{font-size:14px;color:var(--mut);margin:6px 0}
+.banner{border-radius:12px;padding:12px 14px;margin:8px 0;font-size:14px}
+.empty{text-align:center;padding:48px 16px;color:var(--mut)}
+.savedmark{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px));background:var(--card);color:var(--mut);font-size:13px;padding:5px 10px;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.12);z-index:8}
+:root{--c-gas:light-dark(#e8590c,#ff8f52);--c-water:light-dark(#1c7ed6,#4dabf7);--c-power:light-dark(#e3a008,#ffd43b);--c-osbb:light-dark(#2f9e44,#69db7c);--c-net:light-dark(#7048e8,#a18bff);--c-door:light-dark(#0c8599,#3bc9db);--c-trash:light-dark(#8a6d3b,#c9a66b);--c-x:light-dark(#d6336c,#f783ac)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);flex:0 0 auto;margin-right:8px;vertical-align:1px}
+.card.sc{border-left:5px solid var(--c);padding-left:13px}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.dash .card{margin:0}.dash .tile{display:flex;flex-direction:column;align-items:stretch}.dash .tile>.big{margin-bottom:auto}
+.tile .lbl{font-size:13px;font-weight:600;color:var(--mut)}.tile .big{font-size:26px;font-weight:800;letter-spacing:-.01em;line-height:1.2;margin-top:2px}.tile.w{grid-column:1/-1}
+.tile.t-bad{background:var(--badbg)}.tile.t-bad .big,.tile.t-bad .lbl{color:var(--bad)}.tile.t-ok{background:var(--okbg)}.tile.t-ok .big,.tile.t-ok .lbl{color:var(--ok)}
+.sbar{display:flex;height:12px;border-radius:6px;overflow:hidden;gap:2px;margin:10px 0 8px}.sbar i{background:var(--c);min-width:3px}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mut)}.leg span{white-space:nowrap}.leg b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.tot .leg b{color:var(--ink)}.tot .sbar{gap:2px}
+.seg{display:inline-flex;flex:0 0 auto;background:var(--card);border-radius:10px;padding:3px;gap:2px}.seg button{border:0;background:none;color:var(--mut);font:inherit;font-size:14px;font-weight:700;min-width:44px;min-height:38px;border-radius:8px;cursor:pointer}.seg button.on{background:var(--ink);color:var(--bg)}
+.rdrow{padding:12px 0;border-top:1px solid var(--line)}.rdrow:first-child{border-top:0}
+.rd{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}.rd>div{background:var(--soft);border-radius:8px;padding:6px 10px}.rd .m{display:block;font-size:12px}.rd .n{font-weight:600}.rd .u{font-size:12px;color:var(--mut);white-space:nowrap}
+.tkv{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;padding:3px 0}.tkv>span:first-child{color:var(--mut);flex:0 0 auto}.tkv>span:last-child{text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.dact{display:flex;gap:8px}.dact:empty{display:none}.dact.dend{justify-content:flex-end;position:sticky;bottom:0;z-index:2;margin-top:16px;padding:12px 0 16px;background:var(--bg);border-top:1px solid var(--line)}.dact.dend .btn{flex:0 0 auto;min-width:160px}.mside .dact{margin-top:4px}.mside .dact .btn{flex:1 1 0}.mgrid{display:flex;flex-direction:column}.mgrid.sfirst>.mside{order:-1}.mside>.btn{width:100%}
+.prog{height:8px;background:color-mix(in srgb,var(--mut) 20%,transparent);border-radius:4px;overflow:hidden;margin-top:10px}.prog i{display:block;height:100%;background:var(--ok);border-radius:4px}
+@media(min-width:960px){.dash{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.tile.w{grid-column:span 2}.dash:not(:has(>.w)){grid-template-columns:1fr 1fr}}
+@media(min-width:960px){body.wide #app,body.wide .bar>div{max-width:1120px}#app,.bar>div{padding-left:32px;padding-right:32px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.lg{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:stretch}.lg>button.card,.sgrid>button.card{display:flex;flex-direction:column;justify-content:flex-start}.sgrid>button.card.row{flex-direction:row;align-items:center}.lg>.card{margin:0}
+.bar>div{justify-content:flex-end}.bar .btn{flex:0 0 auto!important;min-width:220px}h1{font-size:36px}.tap:hover{background:var(--soft)}}
+@media(min-width:960px){.sheet{align-items:center;padding:24px}.sheet>div{max-width:560px;border-radius:16px;padding:22px 24px;box-shadow:0 20px 60px rgba(0,0,0,.35)}body.form #app>*{max-width:760px}.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:stretch}.sgrid>.card{margin:0}.sgrid>.full{grid-column:1/-1}}
+@media(min-width:960px){.mgrid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}.mgrid>.mmain{grid-column:1;grid-row:1}.mgrid>.mside{grid-column:2;grid-row:1;position:sticky;top:12px}.mgrid .lg{display:block}.mgrid .lg>.card{margin:0 0 8px}}
+@media(max-width:420px){.grid3{grid-template-columns:1fr 1fr}.grid3 .lbl{grid-column:1/-1}}
+</style>
+<div id="app"><div class="empty">Загрузка…</div></div>
+<div id="saved" class="savedmark" hidden role="status"></div>
+<div id="bar" class="bar" hidden><div id="barIn"></div></div>
+<div id="sheet" class="sheet" hidden><div id="sheetIn"></div></div>
+<script>
+{
+// ---- Расчётное ядро: деньги в копейках, BigInt, округление половина вверх по строке ----
+const Core = (() => {
+  const num = v => { if (v === null || v === undefined || v === '') return null; const n = typeof v === 'number' ? v : parseFloat(String(v).replace(/\s/g, '').replace(',', '.')); return Number.isFinite(n) ? n : null; };
+  const kopOf = (qty, rate) => { // qty × rate → копейки
+    const q = BigInt(Math.round(qty * 1000)), r = BigInt(Math.round(rate * 100000));
+    const x = q * r; // единицы 1e-8 грн
+    const neg = x < 0n, a = neg ? -x : x;
+    const k = (a + 500000n) / 1000000n;
+    return Number(neg ? -k : k);
+  };
+  const periodFor = (svc, ym) => (svc.periods || []).filter(p => p.from && p.from <= ym).sort((a, b) => a.from < b.from ? 1 : -1)[0] || null;
+  const prevYm = ym => { let [y, m] = ym.split('-').map(Number); m--; if (!m) { m = 12; y--; } return y + '-' + String(m).padStart(2, '0'); };
+  const nextYm = ym => { let [y, m] = ym.split('-').map(Number); m++; if (m > 12) { m = 1; y++; } return y + '-' + String(m).padStart(2, '0'); };
+  // months: все месяцы квартиры
+  function prevReading(svcId, ym, months, histOnly) {
+    const m = months.find(x => x.ym === ym);
+    const own = m && m.r && m.r[svcId];
+    if (!histOnly && own && num(own.start) !== null && num(own.oldEnd) === null) return { v: num(own.start), src: 'start' };
+    const before = months.filter(x => x.ym < ym && x.r && x.r[svcId] && num(x.r[svcId].cur) !== null).sort((a, b) => a.ym < b.ym ? 1 : -1)[0];
+    return before ? { v: num(before.r[svcId].cur), src: before.ym } : null;
+  }
+  function usage(svcId, ym, months) { // расход в месяце, если посчитать можно
+    const m = months.find(x => x.ym === ym); const rr = m && m.r && m.r[svcId];
+    const cur = rr ? num(rr.cur) : null; if (cur === null) return null;
+    if (rr && num(rr.oldEnd) !== null && num(rr.start) !== null) { const h = prevReading(svcId, ym, months, true); return h ? +((num(rr.oldEnd) - h.v) + (cur - num(rr.start))).toFixed(3) : null; }
+    const p = prevReading(svcId, ym, months);
+    return p ? +(cur - p.v).toFixed(3) : null;
+  }
+  function line(svc, ym, months, apt) {
+    const m = months.find(x => x.ym === ym) || { r: {}, ov: {} };
+    const L = { svc, kind: svc.kind, period: periodFor(svc, ym), parts: [], fee: 0, amount: null, warn: [], err: null };
+    const ov = m.ov && num(m.ov[svc.id]);
+    if (svc.kind === 'meter') {
+      const rr = (m.r || {})[svc.id] || {}; L.cur = num(rr.cur); L.date = rr.date || '';
+      const repl = num(rr.oldEnd) !== null && num(rr.start) !== null;
+      const p = prevReading(svc.id, ym, months, repl); L.prev = p ? p.v : null; L.prevSrc = p ? p.src : null;
+      L.repl = repl; L.oldEnd = num(rr.oldEnd); L.start = num(rr.start);
+      if (L.cur === null) L.err = 'Впишите «стало»';
+      else if (L.prev === null) L.err = 'Нет показания «было» — укажите начальное';
+      else if (repl && (L.oldEnd < L.prev || L.cur < L.start)) L.err = 'Показания при замене счётчика не сходятся';
+      else {
+        L.use = repl ? +((L.oldEnd - L.prev) + (L.cur - L.start)).toFixed(3) : +(L.cur - L.prev).toFixed(3);
+        if (L.use < 0) L.err = '«Стало» меньше «было». Опечатка или замена счётчика?';
+        else {
+          const hist = months.filter(x => x.ym < ym).map(x => usage(svc.id, x.ym, months)).filter(u => u !== null).slice(-3);
+          const avg = hist.length ? hist.reduce((a, b) => a + b, 0) / hist.length : 0;
+          if (avg > 0 && L.use > avg * 1.6) L.warn.push('Расход в ' + (L.use / avg).toFixed(1).replace('.', ',') + ' раза выше среднего — проверьте цифру');
+        }
+      }
+    }
+    const base = svc.kind === 'meter' ? L.use : svc.kind === 'area' ? num(apt.area) : svc.kind === 'people' ? num(apt.residents) : 1;
+    L.base = base;
+    if (ov !== null && ov !== undefined && m.ov && m.ov[svc.id] !== undefined && m.ov[svc.id] !== '') { L.amount = Math.round(ov * 100); L.manual = true; L.err = null; return L; }
+    if (svc.kind === 'bill') { // сумма из платёжки; если в этом месяце не введена — как в прошлом
+      const last = months.filter(x => x.ym < ym && x.ov && x.ov[svc.id] !== undefined && x.ov[svc.id] !== '' && num(x.ov[svc.id]) !== null).sort((a, b) => a.ym < b.ym ? 1 : -1)[0];
+      if (last) { L.amount = Math.round(num(last.ov[svc.id]) * 100); L.carried = last.ym; return L; }
+      L.err = 'Введите сумму из платёжки'; return L;
+    }
+    if (L.err) return L;
+    if (!L.period) { L.err = 'Нет тарифа на этот месяц'; return L; }
+    if ((base === null || base === undefined) && (svc.kind === 'area' || svc.kind === 'people')) { L.err = svc.kind === 'area' ? 'Не указана площадь квартиры' : 'Не указано число жильцов'; return L; }
+    let sum = 0;
+    for (const pt of L.period.parts || []) {
+      const b = pt.basis; const r = num(pt.rate);
+      const q = b === 'sum' ? 1 : b === 'qty' ? num(pt.qty) : b === 'area' ? num(apt.area) : b === 'people' ? num(apt.residents) : b === 'usage' ? L.use : (num(pt.qty) !== null ? num(pt.qty) : base);
+      if (r === null) continue;
+      if (q === null || q === undefined) { L.err = b === 'area' ? 'Не указана площадь квартиры' : b === 'people' ? 'Не указано число жильцов' : 'Не указано количество в тарифе'; return L; }
+      const k = kopOf(q, r); L.parts.push({ label: pt.label || '', q, r, k, basis: b || (num(pt.qty) !== null ? 'qty' : svc.kind === 'meter' ? 'usage' : svc.kind), fixedQty: num(pt.qty) !== null }); sum += k;
+    }
+    const fee = num(L.period.fee); if (fee) { L.fee = Math.round(fee * 100); sum += L.fee; }
+    if (!L.parts.length && !L.fee) { L.err = 'Нет тарифа на этот месяц'; return L; }
+    L.amount = sum; return L;
+  }
+  function month(apt, svcs, months, ym) {
+    const lines = svcs.filter(s => s.apt === apt.id && !s.off && (!s.untilYm || s.untilYm >= ym) && (!s.fromYm || s.fromYm <= ym)).sort((a, b) => (a.order || 0) - (b.order || 0)).map(s => line(s, ym, months, apt));
+    const tenant = lines.filter(l => l.svc.payer !== 'owner'), owner = lines.filter(l => l.svc.payer === 'owner');
+    const sum = a => a.reduce((t, l) => t + (l.amount || 0), 0);
+    const m = months.find(x => x.ym === ym) || {}; const adj = m.adj || []; const adjSum = adj.reduce((t, a) => t + a.amount, 0);
+    return { lines, tenant, owner, adj, total: sum(tenant) + adjSum, ownerTotal: sum(owner), missing: tenant.filter(l => l.amount === null).length };
+  }
+  // разнесение оплат: сначала самый старый выставленный месяц; остаток — аванс
+  function allocate(aptId, months, pays) {
+    let pool = pays.filter(p => p.apt === aptId).reduce((t, p) => t + p.amount, 0); const out = {};
+    for (const m of months.filter(m => m.apt === aptId && m.issued).sort((a, b) => a.ym < b.ym ? -1 : 1)) { const k = Math.min(pool, m.issued.total); out[m.ym] = k; pool -= k; }
+    return { byYm: out, advance: pool };
+  }
+  function balance(aptId, months, pays) { // долг жильца = выставлено − оплачено
+    const billed = months.filter(m => m.apt === aptId && m.issued).reduce((t, m) => t + m.issued.total, 0);
+    const paid = pays.filter(p => p.apt === aptId).reduce((t, p) => t + p.amount, 0);
+    return { billed, paid, debt: billed - paid };
+  }
+  return { num, kopOf, periodFor, prevYm, nextYm, prevReading, line, month, balance, allocate };
+})();
+
+
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = k => (k < 0 ? '−' : '') + (Math.abs(k) / 100).toLocaleString('uk-UA', {minimumFractionDigits: 2, maximumFractionDigits: 2}).replace(/ | /g, ' ') + ' ₴';
+const dec = (v, d = 5) => v === null || v === undefined ? '—' : Number(v).toLocaleString('uk-UA', {maximumFractionDigits: d}).replace(/ | /g, ' ');
+const rd = v => v === null || v === undefined ? '—' : Number(v).toLocaleString('uk-UA', {maximumFractionDigits: 3, useGrouping: false});
+const fr = (v, s) => { if (v === null || v === undefined || v === '') return ''; const n = Core.num(v); if (n === null) return String(v); const di = Core.num(s && s.dInt), df = Core.num(s && s.dFrac); if (di === null && df === null) return rd(n); const f = df || 0, t = n.toFixed(f).split('.'); return t[0].padStart(di || 1, '0') + (f ? ',' + t[1] : ''); };
+const fmtHint = s => { const di = Core.num(s.dInt), df = Core.num(s.dFrac); return di === null && df === null ? '' : '0'.repeat(di || 1) + (df ? ',' + '0'.repeat(df) : ''); };
+const MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const MONTHS_G = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+const ymFrom = ym => { const [y, m] = ym.split('-'); return MONTHS_G[+m - 1] + ' ' + y; };
+const ymName = ym => { const [y, m] = ym.split('-'); return MONTHS[+m - 1] + ' ' + y; };
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const thisYm = () => today().slice(0, 7);
+const endOfMonth = ym => { const [y, m] = ym.split('-').map(Number); return ym + '-' + String(new Date(y, m, 0).getDate()).padStart(2, '0'); };
+const fmtDate = s => s ? s.split('-').reverse().join('.') : '';
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const BUNIT = (b, s) => b === 'usage' || b === 'meter' ? (s.unit || '') : b === 'area' ? 'м²' : b === 'people' ? 'чел.' : '';
+const KIND3 = [['meter', 'По счётчику', 'Газ, вода, свет. Каждый месяц вписываете показание счётчика, сумма = расход × цена.'], ['fixed', 'Постоянный тариф', 'ОСББ, интернет, доставка газа. Показаний нет: сумма одна и та же или считается от площади — сама.'], ['bill', 'По квитанции', 'Сумма каждый раз разная и посчитать её нельзя. Каждый месяц переписываете итог из квитанции.']];
+const UNITS = [['м³', 'м³ — кубометры (газ, вода)'], ['кВт·ч', 'кВт·ч — киловатт-часы (свет)'], ['Гкал', 'Гкал — гигакалории (отопление)']];
+const UNIT_FIX = u => u === 'кВт·год' || u === 'кВт*год' || u === 'кВт' ? 'кВт·ч' : u;
+const DISPLAYS = [[5, 2], [5, 3], [6, 1], [7, 1], [5, 0], [6, 0]];
+const KIND = {meter: 'по счётчику', fixed: 'постоянный тариф', area: 'постоянный тариф', people: 'постоянный тариф', bill: 'по квитанции'};
+
+// ---- язык: русский или украинский (интерфейс, текст, PDF). Перевод — по фразам при выводе
+const UK = {"с": "з", "С": "З", "из": "з", "ед.": "од.", "чел.": "ос.", "фикс": "фікс", "Цена": "Ціна", "Было": "Було", "было": "було", "Жилец": "Мешканець", "Выйти": "Вийти", "услуг": "послуг", "Итого": "Разом", "как в": "як у", "Копия": "Копія", "Адрес": "Адреса", "Сумма": "Сума", "снято": "знято", "после": "після", "Скрыть": "Сховати", "Способ": "Спосіб", "Оплаты": "Оплати", "Месяцы": "Місяці", "жилец:": "мешканець:", "Дальше": "Далі", "период": "період", "Сводка": "Підсумок", "Расход": "Витрата", "Отмена": "Скасувати", "Строка": "Рядок", "введите": "введіть", "Закрыть": "Закрити", "В месяц": "На місяць", "Удалить": "Видалити", "оплачен": "оплачено", "разница": "різниця", "Единица": "Одиниця", "в месяц": "на місяць", "единица": "одиниця", "другое…": "інше…", "создать": "створити", "Расход в": "Витрата в", "К оплате": "До сплати", "Оплачено": "Сплачено", "добавить": "додати", "Готовлю…": "Готую…", "просмотр": "перегляд", "Название": "Назва", "Изменить": "Змінити", "спасибо!": "дякуємо!", "не указан": "не вказано", "Открыть ›": "Відкрити ›", "Состояние": "Стан", "Начислено": "Нараховано", "начальное": "початкове", "Выставлен": "Виставлено", "Сохранить": "Зберегти", "выставлен": "виставлено", "Отправить": "Надіслати", "Цена за 1": "Ціна за 1", "отключена": "вимкнена", "Сохранено": "Збережено", "Загрузка…": "Завантаження…", "Поставщик": "Постачальник", "Нет тарифа": "Немає тарифу", "до запятой": "до коми", "Дата счёта": "Дата рахунку", "нет тарифа": "немає тарифу", "Поставщики": "Постачальники", "нет данных": "немає даних", "Коммуналка": "Комуналка", "Имя жильца": "Ім'я мешканця", "отправлено": "надіслано", "у счётчика": "у лічильника", "по счётчику": "за лічильником", "ждёт оплаты": "чекає оплати", "История цен": "Історія цін", "Перерасчёты": "Перерахунки", "Действует с": "Діє з", "не указана)": "не вказана)", "Ежемесячные": "Щомісячні", "Комментарий": "Коментар", "По счётчику": "За лічильником", "не указан —": "не вказано —", "Поставщик ›": "Постачальник ›", "Скопировать": "Скопіювати", "Начислено за": "Нараховано за", "Итого жильцу": "Разом мешканцю", "начало этого": "початок цього", "Не сохранять": "Не зберігати", "Жилец должен": "Мешканець винен", "Сохраняется…": "Зберігається…", "По квитанции": "За квитанцією", "Лицевой счёт": "Особовий рахунок", "перенесена в": "перенесено в", "из квитанции": "з квитанції", "показание на": "показник на", "Посмотреть ›": "Переглянути ›", "Всё оплачено": "Усе сплачено", "по квитанции": "за квитанцією", "уже оплачено": "вже сплачено", "всё оплачено": "усе сплачено", "не отправлен": "не надіслано", "Ошибка базы:": "Помилка бази:", "Новая услуга": "Нова послуга", "Новая цена с": "Нова ціна з", "По счётчикам": "За лічильниками", "Скачать копию": "Завантажити копію", "Не удалилось:": "Не видалилося:", "в вашу пользу": "на вашу користь", "В счёт жильцу": "У рахунок мешканцю", "на человека ×": "на особу ×", "было (старый)": "було (старий)", "Удалить месяц": "Видалити місяць", "Сумма в месяц": "Сума на місяць", "не заполнено:": "не заповнено:", "Перерасчёт за": "Перерахунок за", "После запятой": "Після коми", "Долг на начало": "Борг на початок", "Расшифровка за": "Розшифровка за", "Удалить оплату": "Видалити оплату", "оплат пока нет": "оплат поки немає", "Табло счётчика": "Табло лічильника", "Новый счётчик?": "Новий лічильник?", "не начисляется": "не нараховується", "к текущей цене": "до поточної ціни", "Это «стало» за": "Це «стало» за", "Не отправлено:": "Не надіслано:", "стало (новый),": "стало (новий),", "Новая квартира": "Нова квартира", "Добавить услугу": "Додати послугу", "платит владелец": "платить власник", "Кому выставлять": "Кому виставляти", "Записать оплату": "Записати оплату", "другая единица…": "інша одиниця…", "Впишите «стало»": "Впишіть «стало»", "Итого владелец:": "Разом власник:", "С какого месяца": "З якого місяця", "Как начисляется": "Як нараховується", "Не сохранилось:": "Не збереглося:", "Услуги и тарифы": "Послуги й тарифи", "Цифр до запятой": "Цифр до коми", "Резервная копия": "Резервна копія", "Отправить расчёт": "Надіслати розрахунок", "Переплата раньше": "Переплата раніше", "Расчёт отправлен": "Розрахунок надіслано", "Постоянный тариф": "Постійний тариф", "внести показания": "внести показники", "Удалить услугу «": "Видалити послугу «", "Как пользоваться": "Як користуватися", "Файл не читается": "Файл не читається", "Исправить «было»": "Виправити «було»", "Начислено всего:": "Нараховано всього:", "постоянный тариф": "постійний тариф", "начальное нового": "початкове нового", "наличные, карта…": "готівка, картка…", "сумма изменилась": "сума змінилася", "Другой поставщик…": "Інший постачальник…", "Перенести разницу": "Перенести різницю", "цифр до запятой и": "цифр до коми і", "последнее старого": "останнє старого", "Жилец заплатил за": "Мешканець заплатив за", "Убрать перерасчёт": "Прибрати перерахунок", "Короткое название": "Коротка назва", "за 1 м² × площадь": "за 1 м² × площа", "новый поставлен с": "новий встановлено з", "Месяцев пока нет.": "Місяців поки немає.", "Сумма в месяц, грн": "Сума на місяць, грн", "Сумма из квитанции": "Сума з квитанції", "Укажите количество": "Вкажіть кількість", "Удалить квартиру «": "Видалити квартиру «", "после. Проверьте «": "після. Перевірте «", "Одна сумма в месяц": "Одна сума на місяць", "расход по счётчику": "витрата за лічильником", "Цена и поставщик ›": "Ціна і постачальник ›", "Журнал исправлений": "Журнал виправлень", "Сколько заплатил, ₴": "Скільки заплатив, ₴", "Больше не начислять": "Більше не нараховувати", "они не вошли в итог": "вони не увійшли в підсумок", "Не заполнено строк:": "Не заповнено рядків:", "Удалить эту оплату?": "Видалити цю оплату?", "Как считается сумма": "Як рахується сума", "не заполнено строк:": "не заповнено рядків:", "поставщик не указан": "постачальника не вказано", "Выставленный счёт (": "Виставлений рахунок (", "Сумма из платёжки, ₴": "Сума з квитанції, ₴", "Эта цена действует с": "Ця ціна діє з", "Цена × число жильцов": "Ціна × кількість мешканців", "Как читать этот счёт": "Як читати цей рахунок", "Ещё строка квитанции": "Ще рядок квитанції", "Удалить эту квартиру": "Видалити цю квартиру", "Они не вошли в итог.": "Вони не увійшли в підсумок.", "все строки заполнены": "усі рядки заповнено", "Старый счётчик — снят": "Старий лічильник — знято", "Долг на начало месяца": "Борг на початок місяця", "Изменить лицевой счёт": "Змінити особовий рахунок", "В чём считает счётчик": "У чому рахує лічильник", "Удалить услугу совсем": "Видалити послугу зовсім", "Сколько цифр на табло": "Скільки цифр на табло", "Сумма введена вручную": "Суму введено вручну", "нажмите «✏️ Изменить»": "натисніть «✏️ Змінити»", "со всеми показаниями?": "з усіма показниками?", "Цена, действовавшая с": "Ціна, що діяла з", "конец прошлого месяца": "кінець минулого місяця", "в новых месяцах её нет": "у нових місяцях її немає", "Готово, закрыть «было»": "Готово, закрити «було»", "Площадь, м² (для ОСББ)": "Площа, м² (для ОСББ)", "количество по договору)": "кількість за договором)", "Поставщик и цена сейчас": "Постачальник і ціна зараз", "Расшифровка начислений:": "Розшифровка нарахувань:", "Сумма из квитанции, грн": "Сума з квитанції, грн", "Цена × площадь квартиры": "Ціна × площа квартири", "Укажите название услуги": "Вкажіть назву послуги", "К оплате (всё оплачено)": "До сплати (усе сплачено)", "прошлые месяцы оплачены": "минулі місяці сплачено", "Это не копия Коммуналки": "Це не копія Комуналки", "Не указано число жильцов": "Не вказано кількість мешканців", "Нет тарифа на этот месяц": "Немає тарифу на цей місяць", "с учётом прошлых месяцев": "з урахуванням минулих місяців", "Переплата жильца (аванс)": "Переплата мешканця (аванс)", "постоянная сумма в месяц": "постійна сума на місяць", "уменьшает сумму к оплате": "зменшує суму до сплати", "Укажите название квартиры": "Вкажіть назву квартири", "перейдёт в следующий счёт": "перейде в наступний рахунок", "Новый счётчик — поставлен": "Новий лічильник — встановлено", "Цена × расход по счётчику": "Ціна × витрата за лічильником", "показание на конец месяца": "показник на кінець місяця", "зачтётся в следующий счёт": "зарахується в наступний рахунок", "Введите сумму из платёжки": "Введіть суму з квитанції", "м³ — кубометры (газ, вода)": "м³ — кубометри (газ, вода)", "Счётчик не меняли — убрать": "Лічильник не міняли — прибрати", "Кому выставлять эту услугу": "Кому виставляти цю послугу", "Не сохранять новую услугу?": "Не зберігати нову послугу?", "Проверка — так посчитается": "Перевірка — так порахується", "Например: Нафтогаз України": "Наприклад: Нафтогаз України", "долг + начислено − оплачено": "борг + нараховано − сплачено", "Не указана площадь квартиры": "Не вказано площу квартири", "Новый счётчик в этом месяце": "Новий лічильник у цьому місяці", "Счёт за месяц (все услуги):": "Рахунок за місяць (усі послуги):", "СЧЁТ ЗА КОММУНАЛЬНЫЕ УСЛУГИ": "РАХУНОК ЗА КОМУНАЛЬНІ ПОСЛУГИ", "Счёт за коммунальные услуги": "Рахунок за комунальні послуги", "Переплата с прошлых месяцев": "Переплата з минулих місяців", "Цена × постоянное количество": "Ціна × постійна кількість", "кВт·ч — киловатт-часы (свет)": "кВт·год — кіловат-години (світло)", "Цена или поставщик поменялись": "Ціна або постачальник змінилися", "не оплачено за прошлые месяцы": "не сплачено за минулі місяці", "номер из квитанции поставщика": "номер з квитанції постачальника", "Например: Газ, Вода, Интернет": "Наприклад: Газ, Вода, Інтернет", "Жильцов (для услуг «по людям»)": "Мешканців (для послуг «на осіб»)", "Не указано количество в тарифе": "Не вказано кількість у тарифі", "Гкал — гигакалории (отопление)": "Гкал — гігакалорії (опалення)", "Убрать — снова считать по цене": "Прибрати — знову рахувати за ціною", "Счётчик меняли: старый снят на": "Лічильник міняли: старий знято на", "Одна сумма в месяц (абонплата)": "Одна сума на місяць (абонплата)", "площадь квартиры × цена за 1 м²": "площа квартири × ціна за 1 м²", "Жильцу ещё ничего не выставлено": "Мешканцю ще нічого не виставлено", "число жильцов × цена на человека": "кількість мешканців × ціна на особу", "Поставщик насчитал другую сумму?": "Постачальник нарахував іншу суму?", "каждый месяц вписываете в месяце": "щомісяця вписуєте в місяці", "Название строки, как в квитанции": "Назва рядка, як у квитанції", "Исправление поменяет и тот месяц.": "Виправлення змінить і той місяць.", "Число жильцов × цена на человека.": "Кількість мешканців × ціна на особу.", "После отправки расчёт изменился на": "Після надсилання розрахунок змінився на", "Укажите цену в каждой строке тарифа": "Вкажіть ціну в кожному рядку тарифу", "пусто = считать по показаниям и цене": "порожньо = рахувати за показниками й ціною", "Попробуйте в браузере на компьютере.": "Спробуйте в браузері на комп'ютері.", "раза выше среднего — проверьте цифру": "раза вище за середню — перевірте цифру", "Новой квитанции нет — взята сумма за": "Нової квитанції немає — взято суму за", "Переплата (зачтётся в следующий счёт)": "Переплата (зарахується в наступний рахунок)", "исправление уже выставленного месяца)": "виправлення вже виставленого місяця)", "расход за месяц × цена поставщика за 1": "витрата за місяць × ціна постачальника за 1", "со всеми услугами, месяцами и оплатами?": "з усіма послугами, місяцями й оплатами?", "показание нового счётчика при установке": "показник нового лічильника при встановленні", "Скачать не получилось. Скопируйте текст:": "Завантажити не вдалося. Скопіюйте текст:", "Количество из договора (например, 26,17)": "Кількість із договору (наприклад, 26,17)", "Нет показания «было» — укажите начальное": "Немає показника «було» — вкажіть початковий", "новой квитанции ещё нет — взята сумма за": "нової квитанції ще немає — взято суму за", "Выйти без сохранения? Изменения пропадут.": "Вийти без збереження? Зміни зникнуть.", "У каждого периода нужен свой месяц начала": "У кожного періоду має бути свій місяць початку", "Удалить эту цену (если внесена по ошибке)": "Видалити цю ціну (якщо внесено помилково)", "Показания при замене счётчика не сходятся": "Показники при заміні лічильника не сходяться", "За счёт владельца (жильцу не показывается)": "За рахунок власника (мешканцю не показується)", "Изменение затронет уже выставленные месяцы:": "Зміна торкнеться вже виставлених місяців:", "сумма из квитанции поставщика за этот месяц": "сума з квитанції постачальника за цей місяць", "Добавьте первую квартиру, чтобы начать учёт.": "Додайте першу квартиру, щоб почати облік.", "стало − было: сколько израсходовано за месяц": "стало − було: скільки витрачено за місяць", "стало − было = сколько израсходовано за месяц": "стало − було = скільки витрачено за місяць", "Откройте его и перенесите разницу перерасчётом.": "Відкрийте його й перенесіть різницю перерахунком.", "начальное показание счётчика (с него начат учёт)": "початковий показник лічильника (з нього почато облік)", "Не удалось скопировать — выделите текст вручную.": "Не вдалося скопіювати — виділіть текст вручну.", "показание на конец месяца и дата, когда оно снято": "показник на кінець місяця і дата, коли його знято", "снят − было) + (стало − поставлен): счётчик меняли": "знято − було) + (стало − встановлено): лічильник міняли", "сумма входит в счёт, который вы отправляете жильцу": "сума входить у рахунок, який ви надсилаєте мешканцю", "последнее показание старого счётчика перед заменой": "останній показник старого лічильника перед заміною", "постоянная плата поставщика, от расхода не зависит": "постійна плата постачальника, від витрати не залежить", "Стало» меньше «было». Опечатка или замена счётчика?": "Стало» менше за «було». Помилка чи заміна лічильника?", "Сколько израсходовали по счётчику × цена за единицу.": "Скільки витратили за лічильником × ціна за одиницю.", "Скопировать» или «PDF» — и месяц станет выставленным.": "Скопіювати» або «PDF» — і місяць стане виставленим.", "жилец эту услугу не видит, она только для вашего учёта": "мешканець цієї послуги не бачить, вона лише для вашого обліку", "Услуга пропадёт из новых месяцев, прошлые не изменятся": "Послуга зникне з нових місяців, минулі не зміняться", "Данные доступны только владельцу после входа в Claude.": "Дані доступні лише власнику після входу в Claude.", "Одна и та же сумма каждый месяц, от расхода не зависит.": "Та сама сума щомісяця, від витрати не залежить.", "С этого месяца цена уже есть — откройте её в «Истории».": "З цього місяця ціна вже є — відкрийте її в «Історії».", "Это показание поменяло «было» в уже выставленном месяце:": "Цей показник змінив «було» у вже виставленому місяці:", "постоянный объём по договору × цена; не зависит от расхода": "постійний обсяг за договором × ціна; не залежить від витрати", "постоянная плата поставщика в месяц, не зависит от расхода": "постійна плата постачальника на місяць, не залежить від витрати", "номер у поставщика — по нему можно сверить с его квитанцией": "номер у постачальника — за ним можна звірити з його квитанцією", "столько цифр на счётчике; показания вводятся цифрами подряд": "стільки цифр на лічильнику; показники вводяться цифрами підряд", "Взято из прошлого месяца. Изменилась сумма — впишите новую.": "Взято з минулого місяця. Змінилася сума — впишіть нову.", "Пока нет. Поставщик указывается в услуге, в периоде тарифа.": "Поки немає. Постачальник вказується в послузі, у періоді тарифу.", "База пока недоступна. Проверьте сеть — данные появятся сами.": "База поки недоступна. Перевірте мережу — дані з'являться самі.", "Сумма взята из квитанции поставщика (вместо расчёта по цене)": "Суму взято з квитанції постачальника (замість розрахунку за ціною)", "Суммы — как в отправленном счёте; долг и оплаты — на сегодня.": "Суми — як у надісланому рахунку; борг і оплати — на сьогодні.", "уже выставлен — откройте его и перенесите разницу перерасчётом.": "вже виставлено — відкрийте його й перенесіть різницю перерахунком.", "Ниже подставлен остаток — исправьте, если заплатил другую сумму.": "Нижче підставлено залишок — виправте, якщо заплатив іншу суму.", "Правки после отправки переносятся перерасчётом в следующий месяц.": "Зміни після надсилання переносяться перерахунком у наступний місяць.", "Восстановить из файла (добавит и перезапишет записи с теми же id):": "Відновити з файлу (додасть і перезапише записи з тими самими id):", "Жилец заплатил — «Оплата»: впишите сумму и дату. Долг пересчитается.": "Мешканець заплатив — «Оплата»: впишіть суму й дату. Борг перерахується.", "не меняется — разница уходит строкой «перерасчёт» в следующий месяц.": "не змінюється — різниця йде рядком «перерахунок» у наступний місяць.", "Сменить поставщика: откройте услугу → «+ Поставщик или тариф с даты».": "Змінити постачальника: відкрийте послугу → «Ціна або постачальник змінилися…».", "цена поставщика за единицу (м³, кВт·ч, м²); сумма = количество × цена": "ціна постачальника за одиницю (м³, кВт·год, м²); сума = кількість × ціна", "Спросим, с какого месяца. Прежняя цена останется для прошлых месяцев.": "Запитаємо, з якого місяця. Попередня ціна залишиться для минулих місяців.", "Площадь квартиры × цена за 1 м². Площадь берётся из настроек квартиры.": "Площа квартири × ціна за 1 м². Площа береться з налаштувань квартири.", "показание счётчика на начало месяца — то же, что «стало» в прошлом счёте": "показник лічильника на початок місяця — те саме, що «стало» в минулому рахунку", "Выбрано «В счёт жильцу»: сумма войдёт в счёт, который вы отправляете жильцу.": "Вибрано «У рахунок мешканцю»: сума ввійде в рахунок, який ви надсилаєте мешканцю.", "Их суммы не изменятся, разницу можно будет перенести перерасчётом. Сохранить?": "Їхні суми не зміняться, різницю можна буде перенести перерахунком. Зберегти?", "тот месяц уже был выставлен, поэтому исправление его суммы добавлено в этот счёт": "той місяць уже був виставлений, тому виправлення його суми додано в цей рахунок", "Газ, вода, свет. Каждый месяц вписываете показание счётчика, сумма = расход × цена.": "Газ, вода, світло. Щомісяця вписуєте показник лічильника, сума = витрата × ціна.", "Удалятся квартира, её услуги, месяцы и оплаты. Перед удалением можно скачать копию.": "Видаляться квартира, її послуги, місяці й оплати. Перед видаленням можна завантажити копію.", "Месяц считается долгом, только когда вы его отправили: откройте месяц → «Отправить».": "Місяць вважається боргом, лише коли ви його надіслали: відкрийте місяць → «Надіслати».", "Скопируйте и отправьте в Viber или Telegram. Месяц будет отмечен «выставлен» на сумму": "Скопіюйте й надішліть у Viber або Telegram. Місяць буде позначено «виставлено» на суму", "Проверили — «Отправить»: скопируйте текст и пошлите жильцу. Месяц станет «выставлен».": "Перевірили — «Надіслати»: скопіюйте текст і надішліть мешканцю. Місяць стане «виставлено».", "Изменения сохранятся только по кнопке «Сохранить» внизу. «Отмена» — выйти без изменений.": "Зміни збережуться лише кнопкою «Зберегти» внизу. «Скасувати» — вийти без змін.", "Чтобы ничего не поменять случайно, здесь только просмотр. Исправить — «✏️ Изменить» внизу.": "Щоб нічого не змінити випадково, тут лише перегляд. Виправити — «✏️ Змінити» внизу.", "Она пропадёт и из прошлых месяцев. Чтобы просто перестать начислять — отметьте «отключена».": "Вона зникне і з минулих місяців. Щоб просто перестати нараховувати — позначте «Більше не нараховувати».", "Сумма каждый раз разная и посчитать её нельзя. Каждый месяц переписываете итог из квитанции.": "Сума щоразу різна, і порахувати її не можна. Щомісяця переписуєте підсумок із квитанції.", "Все квартиры, услуги, тарифы, месяцы и оплаты одним файлом. Храните в iCloud или Google Диске.": "Усі квартири, послуги, тарифи, місяці й оплати одним файлом. Зберігайте в iCloud або на Google Диску.", "Месяц, с которого поставщик берёт эту цену. Месяцы раньше считаются по прежней цене из «Истории».": "Місяць, з якого постачальник бере цю ціну. Місяці раніше рахуються за попередньою ціною з «Історії».", "ОСББ, интернет, доставка газа. Показаний нет: сумма одна и та же или считается от площади — сама.": "ОСББ, інтернет, доставка газу. Показників немає: сума та сама або рахується від площі — сама.", "Тариф действует с указанного месяца. Прошлые месяцы считаются по тарифу, который действовал тогда.": "Тариф діє з указаного місяця. Минулі місяці рахуються за тарифом, який діяв тоді.", "Выбрано «Плачу сам»: услуга считается только для вас, в счёт жильцу не попадает и жилец её не видит.": "Вибрано «Плачу сам»: послуга рахується лише для вас, у рахунок мешканцю не потрапляє, і мешканець її не бачить.", "Количество из договора (например, 26,17 м³ мощности для доставки газа) × цена. От расхода не зависит.": "Кількість із договору (наприклад, 26,17 м³ потужності для доставки газу) × ціна. Від витрати не залежить.", "Правка. Впишите показания и нажмите «Сохранить» внизу — месяц снова закроется от случайных изменений.": "Редагування. Впишіть показники й натисніть «Зберегти» внизу — місяць знову закриється від випадкових змін.", "Ничего не сбрасывается: прежняя цена останется в «Истории», и месяцы до указанного будут считаться по ней.": "Нічого не скидається: попередня ціна залишиться в «Історії», і місяці до вказаного рахуватимуться за нею.", "Вписали — нажмите «Сохранить». После этого месяц закрыт от случайных правок: чтобы исправить, нажмите «✏️ Изменить».": "Вписали — натисніть «Зберегти». Після цього місяць закритий від випадкових змін: щоб виправити, натисніть «✏️ Змінити».", "Цены здесь нет: сумму вписываете в каждом месяце из квитанции. Если в следующем месяце не впишете — возьмётся прошлая сумма.": "Ціни тут немає: суму вписуєте щомісяця з квитанції. Якщо наступного місяця не впишете — візьметься минула сума.", "Расчёт сделан по показаниям счётчиков и ценам поставщиков. Номер лицевого счёта и цену можно сверить с квитанцией поставщика.": "Розрахунок зроблено за показниками лічильників і цінами постачальників. Номер особового рахунку й ціну можна звірити з квитанцією постачальника.", "Старый сняли, новый поставили: впишите последнее показание старого и первое показание нового. Расход сложится из обоих счётчиков.": "Старий зняли, новий поставили: впишіть останній показник старого й перший показник нового. Витрата складеться з обох лічильників.", "Укажите месяц, с которого действует новая цена (или новый поставщик). Затем откроется форма: впишете новые цифры и нажмёте «Сохранить».": "Вкажіть місяць, з якого діє нова ціна (або новий постачальник). Потім відкриється форма: впишете нові цифри й натиснете «Зберегти».", "Одна строка здесь — одна строка квитанции. Если в квитанции несколько строк (вода и стоки, газ и абонплата) — добавьте строку на каждую.": "Один рядок тут — один рядок квитанції. Якщо в квитанції кілька рядків (вода й стоки, газ і абонплата) — додайте рядок на кожен.", "Цены и поставщики — в «Услуги и тарифы». Поменялась цена — откройте услугу → «Цена или поставщик поменялись…» и укажите, с какого месяца.": "Ціни й постачальники — у «Послуги й тарифи». Змінилася ціна — відкрийте послугу → «Ціна або постачальник змінилися…» і вкажіть, з якого місяця.", "Впишите ниже новые цифры (или нового поставщика) и нажмите «Сохранить». Старая цена осталась в «Истории» — по ней считаются прошлые месяцы.": "Впишіть нижче нові цифри (або нового постачальника) і натисніть «Зберегти». Стара ціна залишилася в «Історії» — за нею рахуються минулі місяці.", "Посмотрите на счётчик: сколько чёрных цифр и сколько красных (после запятой). Тогда показания можно вводить цифрами подряд — запятая встанет сама.": "Подивіться на лічильник: скільки чорних цифр і скільки червоних (після коми). Тоді показники можна вводити цифрами підряд — кома стане сама.", "Этот месяц уже отправлен жильцу. Отправленный счёт не изменится: если сумма поменяется, разницу можно будет перенести перерасчётом в следующий месяц. Изменить?": "Цей місяць уже надіслано мешканцю. Надісланий рахунок не зміниться: якщо сума зміниться, різницю можна буде перенести перерахунком у наступний місяць. Змінити?", "Только просмотр — случайно ничего не изменится. Вписать или исправить показания: «✏️ Изменить». Месяц — за какой месяц потребление; цены берутся те, что действовали в этом месяце.": "Лише перегляд — випадково нічого не зміниться. Вписати чи виправити показники: «✏️ Змінити». Місяць — за який місяць споживання; ціни беруться ті, що діяли в цьому місяці.", "В конце месяца нажмите «+ создать» и впишите показания «стало»: наберите все цифры подряд, как на табло, нули в начале и запятую можно не ставить. «Было» и тарифы подставятся сами, суммы из платёжек переносятся из прошлого месяца.": "Наприкінці місяця натисніть «+ створити» і впишіть показники «стало»: наберіть усі цифри підряд, як на табло, нулі на початку й кому можна не ставити. «Було» й тарифи підставляться самі, суми з квитанцій переносяться з минулого місяця.", "Иногда сумма в квитанции не совпадает с расчётом: поставщик сделал перерасчёт, посчитал по норме или была поверка счётчика. Тогда впишите сюда сумму из квитанции — в счёт жильцу пойдёт она, а не расчёт по цене. Если суммы совпадают — ничего не вписывайте.": "Іноді сума в квитанції не збігається з розрахунком: постачальник зробив перерахунок, порахував за нормою або була повірка лічильника. Тоді впишіть сюди суму з квитанції — у рахунок мешканцю піде вона, а не розрахунок за ціною. Якщо суми збігаються — нічого не вписуйте.", "не сохранился": "не зберігся", "кВт·ч": "кВт·год", "Передать и оплатить за": "Передати й сплатити за", "Всё сделано": "Все зроблено", "Сделано": "Зроблено", "сделано": "зроблено", "Показания за месяц передают в начале следующего, оплачивают — когда придут счета. Нажмите номер — он скопируется. Сделали — поставьте ✓. С 25 числа здесь появится следующий месяц.": "Показники за місяць передають на початку наступного, оплачують — коли прийдуть рахунки. Натисніть номер — він скопіюється. Зробили — поставте ✓. З 25 числа тут з'явиться наступний місяць.", "Передать показания": "Передати показники", "Открыть": "Відкрити", "Скопировано": "Скопійовано", "Не удалось скопировать": "Не вдалося скопіювати", "Памятка: передать и оплатить": "Пам'ятка: передати й оплатити", "Появится на главной списком дел на месяц. Пустое — не показывается.": "З'явиться на головній списком справ на місяць. Порожнє — не показується.", "Куда / где": "Куди / де", "Когда": "Коли", "Что выбрать, что ввести": "Що вибрати, що ввести", "Номер, который нужен (скопируется одним нажатием)": "Потрібний номер (скопіюється одним натиском)", "Ссылка https://": "Посилання https://", "с 1 по 5 число": "з 1 по 5 число", "проверить адрес": "перевірити адресу", "когда придёт счёт": "коли прийде рахунок", "Ещё ссылки и заметки": "Ще посилання й нотатки", "Все данные": "Усі дані", "Ссылка должна начинаться с": "Посилання має починатися з", "снять ✓, чтобы увидеть шаги": "зняти ✓, щоб побачити кроки", "Настройки": "Налаштування", "всё передано и оплачено": "усе передано й сплачено", "Нажмите строку — откроется подсказка. 📋 копирует номер. С 25 числа здесь следующий месяц.": "Натисніть рядок — відкриється підказка. 📋 копіює номер. З 25 числа тут наступний місяць.", "Свернуть": "Згорнути", "Все месяцы": "Усі місяці", "Внести показания": "Внести показники", "Проверить и отправить": "Перевірити й надіслати", "Главная": "Головна", "цены, поставщики, лицевые счета, контакты, памятка": "ціни, постачальники, особові рахунки, контакти, пам'ятка", "Язык приложения и счёта": "Мова застосунку й рахунку", "Счёт и PDF для жильца — на этом же языке.": "Рахунок і PDF для мешканця — цією ж мовою.", "Копия данных": "Копія даних", "сохранить всё в файл или восстановить из файла": "зберегти все у файл або відновити з файлу", "В конце месяца нажмите внизу «Внести показания» и впишите показания «стало»: наберите все цифры подряд, как на табло, нули в начале и запятую можно не ставить. «Было» и тарифы подставятся сами, суммы из платёжек переносятся из прошлого месяца.": "Наприкінці місяця натисніть унизу «Внести показники» і впишіть показники «стало»: наберіть усі цифри підряд, як на табло, нулі на початку й кому можна не ставити. «Було» й тарифи підставляться самі, суми з квитанцій переносяться з минулого місяця.", "Свои дела — блок «Передать и оплатить» на главной: куда передать показания и где оплатить. Сделали — ✓.": "Свої справи — блок «Передати й сплатити» на головній: куди передати показники і де сплатити. Зробили — ✓.", "Цены и поставщики — «Услуги и тарифы». Поменялась цена — откройте услугу → «Цена или поставщик поменялись…» и укажите, с какого месяца.": "Ціни й постачальники — «Послуги й тарифи». Змінилася ціна — відкрийте послугу → «Ціна або постачальник змінилися…» і вкажіть, з якого місяця.", "+ Добавить ещё квартиру": "+ Додати ще квартиру", "Оплатить": "Сплатити", "Ещё ссылки": "Ще посилання", "Все данные по услуге": "Усі дані послуги", "Счета": "Рахунки", "выставлено": "виставлено", "Счетов пока нет.": "Рахунків поки немає.", "Скачать PDF": "Завантажити PDF", "Файл готов": "Файл готовий", "сохранён в Google Диск. Откройте, чтобы скачать или переслать.": "збережено в Google Диск. Відкрийте, щоб завантажити або переслати.", "Открыть файл": "Відкрити файл", "Нажмите услугу — внутри шаги. Нажмите шаг — подсказка. 📋 копирует номер. С 25 числа здесь следующий месяц.": "Натисніть послугу — всередині кроки. Натисніть крок — підказка. 📋 копіює номер. З 25 числа тут наступний місяць.", "Сделано:": "Зроблено:", "всё сделано": "усе зроблено", "передать показания": "передати показники", "оплатить": "сплатити", "Отменить": "Скасувати", "Изменения отменены": "Зміни скасовано", "Тариф поменялся? Изменить цену ›": "Тариф змінився? Змінити ціну ›", "Поставщик, лицевой счёт ›": "Постачальник, особовий рахунок ›", "В квитанции другая сумма, чем здесь?": "У квитанції інша сума, ніж тут?", "Вписать показание": "Вписати показник", "Вписать сумму": "Вписати суму", "Вписать или исправить строку — ✏️ справа у неё. Месяц — за какой месяц потребление; цены берутся те, что действовали в этом месяце.": "Вписати чи виправити рядок — ✏️ праворуч від нього. Місяць — за який місяць споживання; ціни беруться ті, що діяли в цьому місяці.", "Здесь только просмотр, чтобы ничего не поменять случайно. Цена поменялась — кнопка «Цена или поставщик поменялись…» ниже: прошлые месяцы останутся по старой цене.": "Тут лише перегляд, щоб нічого не змінити випадково. Ціна змінилася — кнопка «Ціна або постачальник змінилися…» нижче: минулі місяці залишаться за старою ціною.", "Площадь": "Площа", "не указана": "не вказана", "меняется в ⚙ Настройки → Квартира": "змінюється в ⚙ Налаштування → Квартира", "(не обязательно)": "(не обов'язково)", "Можно оставить пустым. Здесь то, что пригодится вам, а не жильцу.": "Можна залишити порожнім. Тут те, що знадобиться вам, а не мешканцю.", "Полезные ссылки — каждая с новой строки: название, черта |, адрес": "Корисні посилання — кожне з нового рядка: назва, риска |, адреса", "Заметки — каждая с новой строки: о чём, черта |, сама заметка. Например: «№ счётчика | 0566849»": "Нотатки — кожна з нового рядка: про що, риска |, сама нотатка. Наприклад: «№ лічильника | 0566849»", "адрес, площадь, жилец — изменить": "адреса, площа, мешканець — змінити", "В конце месяца нажмите внизу «Внести показания», потом у счётчика — «✏️ Вписать показание»: наберите все цифры подряд, как на табло, нули в начале и запятую можно не ставить. «Было» и тарифы подставятся сами, суммы из платёжек переносятся из прошлого месяца.": "Наприкінці місяця натисніть унизу «Внести показники», потім біля лічильника — «✏️ Вписати показник»: наберіть усі цифри підряд, як на табло, нулі на початку й кому можна не ставити. «Було» й тарифи підставляться самі, суми з платіжок переносяться з минулого місяця.", "Вписали — «Сохранить», передумали — «Отменить» (вернётся как было). Исправить любую строку позже — ✏️ справа у неё.": "Вписали — «Зберегти», передумали — «Скасувати» (повернеться як було). Виправити будь-який рядок пізніше — ✏️ праворуч від нього.", "Свои дела — услуги на главной (Газ, Вода…): откройте — там куда передать показания и где оплатить. Сделали — ✓.": "Свої справи — послуги на головній (Газ, Вода…): відкрийте — там куди передати показники й де сплатити. Зробили — ✓.", "о/р поставщика": "о/р постачальника", "показание": "показник", "Показание за": "Показник за", "ещё не вписано в приложение — впишите в месяце, и здесь появится кнопка «скопировать».": "ще не вписано в застосунок — впишіть у місяці, і тут з'явиться кнопка «скопіювати».", "меняется в настройках квартиры": "змінюється в налаштуваннях квартири", "В конце месяца нажмите внизу «Внести показания», потом у счётчика — «Вписать показание»: наберите все цифры подряд, как на табло, нули в начале и запятую можно не ставить. «Было» и тарифы подставятся сами, суммы из платёжек переносятся из прошлого месяца.": "Наприкінці місяця натисніть унизу «Внести показники», потім біля лічильника — «Вписати показник»: наберіть усі цифри підряд, як на табло, нулі на початку й кому можна не ставити. «Було» й тарифи підставляться самі, суми з платіжок переносяться з минулого місяця.", "Вписали — «Сохранить», передумали — «Отменить» (вернётся как было). Исправить любую строку позже — карандаш справа у неё.": "Вписали — «Зберегти», передумали — «Скасувати» (повернеться як було). Виправити будь-який рядок пізніше — олівець праворуч від нього.", "Где платить и передавать показания": "Де платити й передавати показники", "Только для вас — жильцу не показывается.": "Лише для вас — мешканцю не показується.", "Номер счётчика, EIC, как войти в кабинет, когда передавать показания. Жилец этого не видит.": "Номер лічильника, EIC, як увійти в кабінет, коли передавати показники. Мешканець цього не бачить.", "№ счётчика | 0566849": "№ лічильника | 0566849", "Показания": "Показники", "Сейчас": "Зараз", "бесплатно": "безкоштовно", "Подробнее": "Докладніше", "Есть файл копии? Восстановить из него": "Є файл копії? Відновити з нього", "Это старая копия. С 10.12.2026 Коммуналка работает в Google — заполняйте там. Здесь изменения туда не попадут.": "Це стара копія. З 10.12.2026 Комуналка працює в Google — заповнюйте там. Зміни тут туди не потраплять.", "Долг жильца": "Борг мешканця", "ещё ничего не выставлено": "ще нічого не виставлено", "Аванс жильца": "Аванс мешканця", "Передано и оплачено": "Передано й оплачено", "Счёт за": "Рахунок за", "к прошлому месяцу": "до минулого місяця", "ещё не отправлен жильцу": "ще не надіслано мешканцеві", "Январь": "Січень", "январь": "січень", "января": "січня", "Февраль": "Лютий", "февраль": "лютий", "февраля": "лютого", "Март": "Березень", "март": "березень", "марта": "березня", "Апрель": "Квітень", "апрель": "квітень", "апреля": "квітня", "Май": "Травень", "май": "травень", "мая": "травня", "Июнь": "Червень", "июнь": "червень", "июня": "червня", "Июль": "Липень", "июль": "липень", "июля": "липня", "Август": "Серпень", "август": "серпень", "августа": "серпня", "Сентябрь": "Вересень", "сентябрь": "вересень", "сентября": "вересня", "Октябрь": "Жовтень", "октябрь": "жовтень", "октября": "жовтня", "Ноябрь": "Листопад", "ноябрь": "листопад", "ноября": "листопада", "Декабрь": "Грудень", "декабрь": "грудень", "декабря": "грудня"};
+let UK_RX = null;
+Object.assign(UK, {"Счёт": "Рахунок", "оплачено": "сплачено", "от": "від", "Язык": "Мова", "счёт от": "рахунок від", "Из чего состоит счёт": "З чого складається рахунок", "Начислено всего": "Нараховано всього", "Исправления прошлых счетов": "Виправлення минулих рахунків"});
+const lang = () => { const a = S.apts && S.apts.find(x => x.id === S.aptId), own = S.tLang || (() => { try { return localStorage.getItem('lang'); } catch (e) { return null; } })(); return (S.role === 'tenant' ? own || (a && a.lang) : (a && a.lang) || own) || 'ru'; };
+function L(str) {
+  if (!str || typeof str !== 'string' || lang() !== 'uk') return str;
+  if (!UK_RX) { const ks = Object.keys(UK).sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')); UK_RX = new RegExp("(?<![A-Za-zА-Яа-яЁёІіЇїЄєҐґ'’])(" + ks.join('|') + ')(?![А-Яа-яЁёІіЇїЄєҐґ])', 'g'); }
+  return str.replace(UK_RX, m => UK[m]);
+}
+const S = {db: null, ready: false, apts: [], svcs: [], months: [], pays: [], todo: [], aptId: null, view: 'home', ym: null, svcId: null, draft: null, err: ''};
+try { S.aptId = localStorage.getItem('apt'); } catch (e) {}
+
+// ---- запись: по одной на документ ----
+const chains = {};
+function save(col, id, data) {
+  const key = col + '/' + id;
+  upsertLocal(col, {...data, id}); S.pending = (S.pending || 0) + 1; saveMark();
+  chains[key] = (chains[key] || Promise.resolve()).then(() => S.db.collection(col).doc(id).set({...data, id})).then(() => { S.pending--; saveMark(); }, e => { S.pending--; saveMark(); S.err = 'Не сохранилось: ' + (e && e.message || e.code || e); render(); });
+  return chains[key];
+}
+function saveMark() { const el = $('#saved'); if (!el) return; el.textContent = L(S.pending > 0 ? 'Сохраняется…' : '✓ Сохранено'); el.hidden = false; clearTimeout(S.sT); if (!(S.pending > 0)) S.sT = setTimeout(() => { el.hidden = true; }, 2500); }
+function del(col, id) { S[col] = S[col].filter(x => x.id !== id); render(); return S.db.collection(col).doc(id).delete().catch(e => { S.err = 'Не удалилось: ' + (e.code || ''); render(); }); }
+function upsertLocal(col, doc) { const a = S[col].filter(x => x.id !== doc.id); a.push(doc); S[col] = a; }
+const clone = o => JSON.parse(JSON.stringify(o));
+
+const apt = () => S.apts.find(a => a.id === S.aptId);
+const aptMonths = () => S.months.filter(m => m.apt === S.aptId).sort((a, b) => a.ym < b.ym ? 1 : -1);
+const aptSvcs = () => S.svcs.filter(s => s.apt === S.aptId).sort((a, b) => (a.order || 0) - (b.order || 0));
+const calc = ym => Core.month(apt(), S.svcs, S.months.filter(m => m.apt === S.aptId), ym);
+const alloc = () => Core.allocate(S.aptId, S.months, S.pays);
+const paidFor = ym => alloc().byYm[ym] || 0;
+const movedOf = m => (m.moved || []).reduce((t, x) => t + x.amount, 0);
+const diffOf = m => m.issued ? calc(m.ym).total - m.issued.total - movedOf(m) : 0;
+
+function statusOf(m) {
+  if (!m.issued) return ['не отправлен', 'p-n'];
+  const paid = paidFor(m.ym);
+  if (paid >= m.issued.total) return ['✓ оплачен', 'p-ok'];
+  if (paid > 0) return ['оплачено ' + money(paid) + ' из ' + money(m.issued.total), 'p-wa'];
+  return ['ждёт оплаты', 'p-bad'];
+}
+
+// ---- экраны ----
+const DESK = matchMedia('(min-width:960px)'); DESK.addEventListener('change', () => render());
+function render() {
+  const app = $('#app'); let h = '', bar = '';
+  if (!S.ready) { app.innerHTML = L('<div class="empty">' + (S.err ? esc(S.err) : 'Загрузка…') + '</div>'); $('#bar').hidden = true; return; }
+  if (!apt() && S.apts.length) S.aptId = S.apts[0].id;
+  if (!apt() && S.view !== 'apt') S.view = 'empty';
+  const v = S.view;
+  if (S.lastView !== v) { if (S.lastView === 'home') S.homeY = scrollY; }
+  if (S.err) h += '<div class="banner p-bad">' + esc(S.err) + ' <button class="link" data-a="clrErr">Скрыть</button></div>';
+  if (v === 'empty') { h += '<div class="empty"><h1>Коммуналка</h1><p>Добавьте первую квартиру, чтобы начать учёт.</p><button class="link" data-a="backup">Есть файл копии? Восстановить из него</button></div>'; bar = '<button class="btn p" data-a="newApt">+ Квартира</button>'; }
+  if (S.role === 'tenant') ({h, bar} = v === 'month' ? tenantMonth(h) : tenantHome(h));
+  else if (v === 'home') ({h, bar} = home(h));
+  if (S.role !== 'tenant' && v === 'month') ({h, bar} = monthView(h));
+  if (S.role !== 'tenant' && v === 'svcs') ({h, bar} = svcsView(h));
+  if (S.role !== 'tenant' && v === 'more') ({h, bar} = moreView(h));
+  if (S.role !== 'tenant' && v === 'svc') ({h, bar} = svcEdit(h));
+  if (S.role !== 'tenant' && v === 'apt') ({h, bar} = aptEdit(h));
+  document.body.classList.toggle('wide', v !== 'empty'); document.body.classList.toggle('form', ['svc', 'apt'].includes(v));
+  if (bar && DESK.matches && !h.includes('id="deskAct"')) h += '<div id="deskAct" class="dact dend"></div>';
+  h = L(h); bar = L(bar); document.documentElement.lang = lang() === 'uk' ? 'uk' : 'ru'; document.title = L('Коммуналка'); app.innerHTML = h; const slot = $('#deskAct'); if (slot && bar && DESK.matches) { slot.innerHTML = bar; S.lastBar = null; $('#bar').hidden = true; } else { if (S.lastBar !== bar) { $('#barIn').innerHTML = bar; S.lastBar = bar; } $('#bar').hidden = !bar; }
+  if (S.lastView !== v) { if (v === 'home' && S.homeY && S.lastView) scrollTo(0, S.homeY); else if (S.lastView) scrollTo(0, 0); S.lastView = v; }
+}
+document.addEventListener('toggle', e => { const k = e.target.dataset && e.target.dataset.k; if (k) S[k] = e.target.open; }, true);
+
+function home(h) {
+  const a = apt(), ms = aptMonths(), bal = Core.balance(a.id, S.months, S.pays);
+  h += '<div class="row" style="margin-bottom:4px"><div style="min-width:0"><h1 style="margin:0">Коммуналка</h1><div class="sub" style="margin:2px 0 0">' + esc([a.name, a.tenant ? 'жилец: ' + a.tenant : ''].filter(Boolean).join(' · ')) + '</div></div><div class="dact" style="flex:0 0 auto"><div id="deskAct" class="dact"></div><button class="btn s" data-a="go" data-v="more" aria-label="Настройки">' + IC.set + ' Настройки</button></div></div>';
+  if (!window.__gas) h += '<div class="banner p-wa" style="margin-top:12px">Это старая копия. С 10.12.2026 Коммуналка работает в Google — заполняйте там. Здесь изменения туда не попадут.</div>';
+  const drafts = ms.filter(m => !m.issued), dtot = drafts.reduce((t, m) => t + calc(m.ym).total, 0);
+  const tym = TASK_YM(), td = (S.todo.find(x => x.id === a.id + '_' + tym) || {}).done || {}, tsv = aptSvcs().filter(x => !x.off && stepsOf(x).length);
+  const steps = tsv.flatMap(x => stepsOf(x).map(st => ({s: x, st, k: x.id + '_' + st.t, done: td[x.id + '_' + st.t] || ''})));
+  // ---- сводка: долг, дела, из чего счёт ----
+  const okI = ms.findIndex(m => m.issued || !calc(m.ym).missing), lastM = ms[okI], lc = lastM && calc(lastM.ym), prevM = okI >= 0 ? ms[okI + 1] : null, ltot = lastM ? (lastM.issued ? lastM.issued.total : lc.total) : 0, ptot = prevM ? (prevM.issued ? prevM.issued.total : calc(prevM.ym).total) : 0;
+  const nDone = steps.filter(x => x.done).length;
+  h += '<div class="dash">';
+  h += bal.billed === 0 ? '<div class="card tile"><div class="lbl">Долг жильца</div><div class="big">' + money(0).replace(/,00(?=\s*₴)/, '') + '</div><div class="m">ещё ничего не выставлено</div></div>'
+    : '<div class="card tile ' + (bal.debt > 0 ? 't-bad' : 't-ok') + '"><div class="lbl">' + (bal.debt > 0 ? 'Жилец должен' : bal.debt < 0 ? 'Аванс жильца' : 'Всё оплачено') + '</div><div class="big amt">' + money(Math.abs(bal.debt)).replace(/,00(?=\s*₴)/, '') + '</div><div class="m">оплачено ' + money(bal.paid) + '</div></div>';
+  h += '<div class="card tile' + (steps.length && nDone === steps.length ? ' t-ok' : '') + '"><div class="lbl">Передано и оплачено</div><div class="big">' + nDone + ' <span style="font-size:18px;font-weight:700">из ' + steps.length + '</span></div><div class="prog"><i style="width:' + (steps.length ? Math.round(nDone / steps.length * 100) : 0) + '%"></i></div></div>';
+  if (lastM) h += '<button class="card tile w tap" style="text-align:left;font:inherit;color:inherit;border:0;width:100%;cursor:pointer" data-a="openMonth" data-ym="' + lastM.ym + '"><div class="lbl">Счёт за ' + ymName(lastM.ym).toLowerCase() + '</div><div class="big amt">' + money(ltot) + '</div>' + (ptot && ltot !== ptot ? '<div class="m">' + (ltot > ptot ? '↑ на ' : '↓ на ') + money(Math.abs(ltot - ptot)).replace(/,\d\d(?=\s*₴)/, '') + ' к прошлому месяцу</div>' : '') + mixBar(lc.tenant) + (lastM.issued ? '' : '<div class="m" style="margin-top:8px">ещё не отправлен жильцу</div>') + '</button>';
+  h += '</div>';
+  // ---- дела месяца: компактные строки ----
+  h += '<div class="cols"><div>';
+  if (steps.length) {
+    const gname = x => (x.s.group || x.s.name).trim(), groups = [];
+    for (const x of steps) { const g = groups.find(y => y.name === gname(x)); g ? g.items.push(x) : groups.push({name: gname(x), items: [x]}); }
+    const left = groups.filter(g => g.items.some(x => !x.done)), dn = groups.filter(g => g.items.every(x => x.done)), nd = steps.filter(x => x.done).length;
+    h += '<h2>Передать и оплатить за ' + ymName(tym).toLowerCase() + ' <span class="m" style="font-weight:600">· ' + nd + ' из ' + steps.length + '</span></h2><div class="card" style="padding-top:4px;padding-bottom:4px">';
+    h += left.length ? left.map(grpRow).join('') : '<div class="b" style="padding:12px 0">' + ymName(tym) + ': всё передано и оплачено</div>';
+    if (dn.length) h += '<details' + (S.dnOpen ? ' open' : '') + ' data-k="dnOpen" style="border-top:1px solid var(--line)"><summary class="m" style="cursor:pointer;padding:10px 0">Сделано: ' + dn.map(g => esc(g.name)).join(', ') + '</summary>' + dn.map(grpRow).join('') + '</details>';
+    h += '</div>';
+  }
+  // ---- месяцы ----
+  const cur = thisYm(), nextNew = ms.length ? Core.nextYm(ms[0].ym) : Core.prevYm(cur);
+  h += '</div><div>';
+  h += '<h2>Месяцы</h2>';
+  if (!ms.some(m => m.ym === nextNew) && nextNew <= cur) h += '<button class="card tap row" style="outline:2px solid var(--acc)" data-a="newMonth" data-ym="' + nextNew + '"><span><span class="b">' + ymName(nextNew) + '</span><br><span class="m">внести показания</span></span><span class="pill p-wa">+ создать</span></button>';
+  if (!ms.length) h += '<div class="note">Месяцев пока нет.</div>';
+  const shown = S.allMonths ? ms : ms.slice(0, 3);
+  for (const m of shown) {
+    const c = calc(m.ym), [st, cl] = statusOf(m), total = m.issued ? m.issued.total : c.total;
+    const changed = diffOf(m) !== 0;
+    h += '<button class="card tap row" data-a="openMonth" data-ym="' + m.ym + '"><span><span class="b">' + ymName(m.ym) + '</span><br><span class="m">' + (m.issued ? '' : c.missing ? 'не заполнено: ' + c.missing : c.tenant.length + ' услуг') + (m.issued ? 'выставлен ' + fmtDate(m.issued.at) : '') + (changed ? ' · <b style="color:var(--bad)">сумма изменилась</b>' : '') + '</span></span><span style="text-align:right"><span class="amt">' + money(total) + '</span><br><span class="pill ' + cl + '">' + st + '</span></span></button>';
+  }
+  if (ms.length > 3) h += '<button class="link" data-a="toggleMonths">' + (S.allMonths ? 'Свернуть' : 'Все месяцы (' + ms.length + ') ›') + '</button>';
+  h += '</div></div>';
+  // ---- главное действие внизу ----
+  const draft = [...ms].reverse().find(m => !m.issued);
+  let bar = '';
+  if (draft) bar = '<button class="btn p" style="flex:1" data-a="openMonth" data-ym="' + draft.ym + '">' + (calc(draft.ym).missing ? 'Внести показания' : 'Проверить и отправить') + ' · ' + ymName(draft.ym).toLowerCase() + '</button>';
+  else if (!ms.some(m => m.ym === nextNew) && nextNew <= cur) bar = '<button class="btn p" style="flex:1" data-a="newMonth" data-ym="' + nextNew + '">Внести показания · ' + ymName(nextNew).toLowerCase() + '</button>';
+  else { const unpaid = ms.find(m => m.issued && paidFor(m.ym) < m.issued.total); if (unpaid) bar = '<button class="btn" style="flex:1" data-a="openMonth" data-ym="' + unpaid.ym + '">Записать оплату · ' + ymName(unpaid.ym).toLowerCase() + '</button>'; }
+  return {h, bar};
+}
+function grpRow(g) {
+  const open = S.openGrp === g.name, n = g.items.filter(x => x.done).length, all = n === g.items.length;
+  let r = '<div class="trow' + (all ? ' dn' : '') + '"><button class="tmain" data-a="openGrp" data-g="' + esc(g.name) + '" aria-expanded="' + open + '" style="flex-direction:row;align-items:center;gap:10px"><span style="display:flex;flex-direction:column;min-width:0"><span class="b">' + dot(g.items[0].s) + esc(g.name) + '</span><span class="m">' + (all ? '✓ всё сделано' : g.items.filter(x => !x.done).map(x => STEP_T[x.st.t][1].toLowerCase()).filter((v, i, a) => a.indexOf(v) === i).join(', ')) + '</span></span></button><span class="cnt">' + n + ' из ' + g.items.length + '</span><span class="chev">' + (open ? '▾' : '›') + '</span></div>';
+  if (open) r += '<div style="padding:0 0 6px 12px">' + g.items.map(x => todoRow(x, g.items.some(y => y.s.id !== x.s.id && y.st.t === x.st.t))).join('') + '</div>';
+  return r;
+}
+// для копирования: показание без нулей впереди, как вводят в ботах и Кубе
+const SVC_C = s => { const t = ((s.id || '') + ' ' + (s.name || '') + ' ' + (s.group || '')).toLowerCase(); return /gas|газ/.test(t) ? 'gas' : /water|вод/.test(t) ? 'water' : /power|elect|елект|элект|світл|свет/.test(t) ? 'power' : /osbb|осбб|утрим|содерж/.test(t) ? 'osbb' : /internet|інтер|интер/.test(t) ? 'net' : /domof|intercom|домоф/.test(t) ? 'door' : /trash|смітт|мусор|отход|відход/.test(t) ? 'trash' : 'x'; };
+const cv = s => 'style="--c:var(--c-' + SVC_C(s) + ')"';
+const dot = s => '<span class="dot" ' + cv(s) + '></span>';
+// полоса «из чего состоит счёт» + подписи
+function mixBar(lines) {
+  const ls = lines.filter(l => l.amount > 0), tot = ls.reduce((t, l) => t + l.amount, 0); if (!tot) return '';
+  const byC = []; for (const l of ls) { const k = l.svc.group || l.svc.name, g = byC.find(x => x.k === k); g ? g.a += l.amount : byC.push({k, a: l.amount, s: l.svc}); }
+  byC.sort((a, b) => b.a - a.a);
+  return '<div class="sbar">' + byC.map(g => '<i style="--c:var(--c-' + SVC_C(g.s) + ');flex:' + g.a + '"></i>').join('') + '</div><div class="leg">' + byC.map(g => '<span>' + dot(g.s) + esc(g.k) + ' <b>' + money(g.a).replace(/,00(?=\s*₴)/, '') + '</b></span>').join('') + '</div>';
+}
+const plainRd = (v, s) => fr(v, s).replace(/^0+(?=\d)/, '');
+function lastRd(s) { const m = S.months.find(x => x.id === S.aptId + '_' + TASK_YM()), r = m && (m.r || {})[s.id]; return r && r.cur !== undefined && r.cur !== null && r.cur !== '' ? {ym: m.ym, v: plainRd(r.cur, s)} : null; }
+function copyBtns(s, st) {
+  const out = [], acc = ((s.periods || []).slice().sort((a, b) => a.from < b.from ? 1 : -1)[0] || {}).account;
+  if (st.copy) out.push(['о/р', st.copy]);
+  if (acc && acc !== st.copy && st.t === 'send') out.push(['о/р поставщика', acc]);
+  const rd = st.t === 'send' && s.kind === 'meter' ? lastRd(s) : null;
+  let h = out.map(([k, v]) => '<button class="btn" data-a="copyVal" data-v="' + esc(v) + '">' + IC.copy + '' + k + ' ' + esc(v) + '</button>').join('');
+  if (rd) h += '<button class="btn" data-a="copyVal" data-v="' + esc(rd.v) + '">' + IC.copy + 'показание ' + esc(rd.v) + '</button>';
+  else if (st.t === 'send' && s.kind === 'meter') h += '<div class="m" style="flex-basis:100%">Показание за ' + ymName(TASK_YM()).toLowerCase() + ' ещё не вписано в приложение — впишите в месяце, и здесь появится кнопка «скопировать».</div>';
+  return h;
+}
+function todoRow(x, multi) {
+  const {s, st, k, done} = x, [ic, ttl] = STEP_T[st.t], open = S.openStep === k, u = safeUrl(st.url);
+  let r = '<div class="trow' + (done ? ' dn' : '') + '"><button class="chk' + (done ? ' on' : '') + '" data-a="tick" data-s="' + esc(s.id) + '" data-t="' + st.t + '" aria-label="Сделано">' + (done ? '✓' : '') + '</button><button class="tmain" data-a="openStep" data-k="' + esc(k) + '" aria-expanded="' + open + '"><span class="b">' + ttl + (multi ? ' · ' + esc(s.name.replace(/^.*?\(|\)$/g, '')) : '') + '</span><span class="m">' + esc(st.where || '') + (done ? ' · ✓ ' + fmtDate(done) : '') + '</span></button>' + (st.copy && !done ? '<button class="cp" data-a="copyVal" data-v="' + esc(st.copy) + '" aria-label="Скопировать ' + esc(st.copy) + '">' + IC.copy + '</button>' : '') + '<span class="chev">' + (open ? '▾' : '›') + '</span></div>';
+  if (open) r += '<div class="tdet">' + (st.when ? '<div class="m">' + esc(st.when) + '</div>' : '') + howHtml(s, st) + '<div class="acts">' + copyBtns(s, st) + (u ? '<a class="btn lk" href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(linkName(u)) + ' ' + IC.ext + '</a>' : '') + '</div><button class="link" style="padding:8px 0 0;font-size:14px" data-a="openSvc" data-s="' + esc(s.id) + '">Все данные по услуге ›</button></div>';
+  return r;
+}
+function moreView(h) {
+  const a = apt();
+  h += '<div class="top"><button class="back" data-a="go" data-v="home">‹ Главная</button></div><div class="row"><h1>Настройки</h1><button class="btn s" data-a="newApt">+ Квартира</button></div>';
+  if (S.apts.length > 1) h += '<div class="chips" style="margin:8px 0">' + S.apts.map(x => '<button class="chip' + (x.id === a.id ? ' on' : '') + '" data-a="pickApt" data-id="' + esc(x.id) + '">' + esc(x.name) + '</button>').join('') + '</div>';
+  const item = (act, ic, t, sub, extra) => '<button class="card tap row" data-a="' + act + '"' + (extra || '') + '><span><span class="b">' + t + '</span><br><span class="m">' + sub + '</span></span><span class="chev">›</span></button>';
+  h += '<div class="sgrid">';
+  h += item('editApt', '', 'Квартира', esc([a.address, a.area ? dec(a.area, 2) + ' м²' : '', a.tenant ? 'жилец: ' + a.tenant : ''].filter(Boolean).join(' · ')) + '<br>адрес, площадь, жилец — изменить') + '';
+  h += item('go', '', 'Услуги и тарифы', 'цены, поставщики, лицевые счета, контакты, памятка', ' data-v="svcs"');
+  h += '<div class="card"><div class="b">Язык приложения и счёта</div><div class="m">Счёт и PDF для жильца — на этом же языке.</div><div class="chips" style="margin-top:8px"><button class="chip' + (lang() !== 'uk' ? ' on' : '') + '" data-a="setLang" data-v="ru">Русский</button><button class="chip' + (lang() === 'uk' ? ' on' : '') + '" data-a="setLang" data-v="uk">Українська</button></div></div>';
+  h += item('backup', '', 'Копия данных', 'сохранить всё в файл или восстановить из файла');
+  h += '<details class="card full"><summary class="b" style="cursor:pointer">Как пользоваться</summary><ol style="margin:8px 0 0;padding-left:20px;line-height:1.6"><li>В конце месяца нажмите внизу «Внести показания», потом у счётчика — «Вписать показание»: наберите все цифры подряд, как на табло, нули в начале и запятую можно не ставить. «Было» и тарифы подставятся сами, суммы из платёжек переносятся из прошлого месяца.</li><li>Вписали — «Сохранить», передумали — «Отменить» (вернётся как было). Исправить любую строку позже — карандаш справа у неё.</li><li>Проверили — «Отправить»: скопируйте текст и пошлите жильцу. Месяц станет «выставлен».</li><li>Жилец заплатил — «Оплата»: впишите сумму и дату. Долг пересчитается.</li><li>Свои дела — услуги на главной (Газ, Вода…): откройте — там куда передать показания и где оплатить. Сделали — ✓.</li><li>Цены и поставщики — «Услуги и тарифы». Поменялась цена — откройте услугу → «Цена или поставщик поменялись…» и укажите, с какого месяца.</li></ol></details>';
+  h += '</div>';
+  return {h, bar: ''};
+}
+// карточка услуги в месяце для просмотра: ничего не нажмёшь случайно
+const penBtn = (s, lbl) => '<button class="pen" data-a="editLine" data-s="' + esc(s.id) + '" aria-label="' + esc(lbl || 'Изменить') + ': ' + esc(s.name) + '">' + IC.pen + '</button>';
+function lineRead(l, m) {
+  const s = l.svc, p = l.period, u = esc(s.unit || ''), empty = l.kind === 'meter' ? (l.cur === null || l.cur === undefined) : l.amount === null;
+  let h = '<div class="card sc" ' + cv(s) + '><div class="row lh"><span class="b">' + esc(s.name) + (p && p.provider ? ' <span class="m">· ' + esc(p.provider) + '</span>' : '') + '</span><span class="row" style="gap:4px;flex:0 0 auto"><span class="amt">' + (l.amount === null ? '—' : money(l.amount)) + '</span>' + penBtn(s) + '</span></div>';
+  if (l.kind === 'meter' && empty) h += '<div class="calc" style="font-size:15px;margin-top:6px">было <b>' + (l.prev === null ? '—' : esc(fr(l.prev, s))) + '</b>' + (l.prevSrc && l.prevSrc !== 'start' ? ' <span class="m">(за ' + MONTHS[+l.prevSrc.slice(5) - 1].toLowerCase() + ')</span>' : '') + ' → стало <b>?</b></div>';
+  if (empty) h += '<button class="btn p" style="width:100%;margin-top:8px" data-a="editLine" data-s="' + esc(s.id) + '">' + (l.kind === 'meter' ? 'Вписать показание' : 'Вписать сумму') + '</button>';
+  if (l.kind === 'meter' && !empty) {
+    h += '<div class="calc" style="font-size:15px;margin-top:6px">было <b>' + esc(fr(l.prev, s)) + '</b> → стало <b>' + esc(fr(l.cur, s)) + '</b> ' + u + (l.date ? '<span class="m"> · снято ' + fmtDate(l.date) + '</span>' : '') + '</div><div class="acts" style="margin-top:6px"><button class="btn" data-a="copyVal" data-v="' + esc(plainRd(l.cur, s)) + '">' + IC.copy + 'показание ' + esc(plainRd(l.cur, s)) + '</button>' + (p && p.account ? '<button class="btn" data-a="copyVal" data-v="' + esc(p.account) + '">' + IC.copy + 'о/р ' + esc(p.account) + '</button>' : '') + '</div>';
+    if (l.repl) h += '<div class="calc">Счётчик меняли: старый снят на ' + esc(fr(l.oldEnd, s)) + ', новый поставлен с ' + esc(fr(l.start, s)) + '</div>';
+  }
+  if (l.manual) h += '<div class="calc">Сумма взята из квитанции поставщика (вместо расчёта по цене)</div>';
+  else if (s.kind === 'bill' && l.amount !== null) h += '<div class="calc">' + (l.carried ? 'Новой квитанции нет — взята сумма за ' + ymName(l.carried).toLowerCase() : 'Сумма из квитанции') + '</div>';
+  else if (l.amount !== null) {
+    h += '<div class="calc">';
+    if (s.kind === 'meter') h += '<div><span>Расход</span><span class="n">' + dec(l.use, 3) + ' ' + u + '</span></div>';
+    for (const pt of l.parts) h += '<div><span>' + esc(pt.label || 'Сумма') + (pt.basis === 'sum' ? '' : ': ' + (dec(pt.q, 3) + ' ' + BUNIT(pt.basis, s)).trim() + ' × ' + dec(pt.r) + ' ₴') + '</span><span class="n">' + money(pt.k) + '</span></div>';
+    if (l.fee) h += '<div><span>' + (s.kind === 'meter' ? 'Абонплата' : 'В месяц') + '</span><span class="n">' + money(l.fee) + '</span></div>';
+    h += '</div>';
+  }
+  if (l.err && !empty) h += '<div class="msg e">' + esc(l.err) + '</div>';
+  for (const w of l.warn) h += '<div class="msg w">' + esc(w) + '</div>';
+  return h + '</div>';
+}
+const lineBtns = '<div class="row" style="gap:8px;margin-top:12px"><button class="btn" style="flex:1" data-a="cancelLine">Отменить</button><button class="btn p" style="flex:1" data-a="saveLine">Сохранить</button></div>';
+function lineCard(l, m, locked) {
+  if (!(S.mEdit && S.mEdit.ym === m.ym && S.mEdit.sid === l.svc.id)) return lineRead(l, m);
+  const s = l.svc, p = l.period, id = esc(s.id);
+  let h = '<div class="card ed sc" ' + cv(s) + ' id="ed-' + id + '"><div class="row"><span class="b">' + esc(s.name) + (p && p.provider ? ' <span class="m">· ' + esc(p.provider) + '</span>' : '') + '</span><span class="amt">' + (l.amount === null ? '—' : money(l.amount)) + '</span></div>';
+  h += '<button class="link" style="font-size:13px;padding:2px 0 0" data-a="openSvc" data-s="' + esc(s.id) + '">' + (s.kind === 'bill' ? 'Поставщик, лицевой счёт ›' : 'Тариф поменялся? Изменить цену ›') + '</button>';
+  if (s.kind === 'bill') { const ov = (m.ov || {})[s.id]; return h + '<label class="f" for="ov-' + id + '" style="margin-top:8px">Сумма из платёжки, ₴</label><input id="ov-' + id + '" inputmode="decimal" data-f="ov" data-s="' + id + '" value="' + esc(ov ?? '') + '" placeholder="' + (l.carried ? 'как в ' + ymName(l.carried).toLowerCase() + ': ' + (l.amount / 100).toFixed(2).replace('.', ',') : 'введите') + '">' + (l.carried ? '<div class="calc">Взято из прошлого месяца. Изменилась сумма — впишите новую.</div>' : '') + lineBtns + '</div>'; }
+  if (s.kind === 'meter' && ((m.r || {})[s.id] || {}).oldEnd !== undefined) {
+    const rr = m.r[s.id];
+    h += '<div class="m" style="margin-top:8px">Новый счётчик в этом месяце</div><div class="calc">Старый сняли, новый поставили: впишите последнее показание старого и первое показание нового. Расход сложится из обоих счётчиков.</div><div class="grid2" style="margin-top:6px"><div><label class="f">было (старый)</label><input readonly value="' + esc(fr(l.prev, s)) + '"></div><div><label class="f" for="oe-' + id + '">последнее старого</label><input id="oe-' + id + '" inputmode="numeric" data-f="oldEnd" data-s="' + id + '" value="' + esc(fr(rr.oldEnd, s)) + '" placeholder="' + fmtHint(s) + '"></div><div><label class="f" for="st-' + id + '">начальное нового</label><input id="st-' + id + '" inputmode="numeric" data-f="start" data-s="' + id + '" value="' + esc(fr(rr.start, s)) + '" placeholder="' + fmtHint(s) + '"></div><div><label class="f" for="cv-' + id + '">стало (новый), ' + esc(s.unit || '') + '</label><input id="cv-' + id + '" inputmode="numeric" data-f="cur" data-s="' + id + '" value="' + esc(fr(rr.cur, s)) + '" placeholder="' + fmtHint(s) + '"></div></div><button class="link" style="font-size:13px;padding:0" data-a="unRepl" data-s="' + id + '">Счётчик не меняли — убрать</button>';
+  } else if (s.kind === 'meter') {
+    const rr = (m.r || {})[s.id] || {}, hasStart = rr.start !== undefined && rr.start !== null && rr.start !== '';
+    const ek = S.ym + ':' + s.id, open = (S.editPrev || {})[ek] || l.prev === null, fromYm = l.prevSrc && l.prevSrc !== 'start' ? l.prevSrc : null;
+    h += '<div class="chain"><div><div class="row"><label class="f" for="pv-' + id + '">было' + (fromYm ? ' (за ' + MONTHS[+fromYm.slice(5) - 1].toLowerCase() + ')' : hasStart ? ' (начальное)' : '') + '' + '</label></div><input id="pv-' + id + '" inputmode="numeric" data-f="' + (fromYm ? 'prevCur' : 'start') + '" data-src="' + esc(fromYm || '') + '" data-s="' + id + '" value="' + esc(fr(hasStart ? rr.start : l.prev, s)) + '" ' + (open ? '' : 'readonly data-ro="1" tabindex="-1" style="opacity:.75"') + ' placeholder="' + (fmtHint(s) || 'начальное') + '"></div><span class="arr">→</span><div><label class="f" for="cv-' + id + '">стало, ' + esc(s.unit || '') + '</label><input id="cv-' + id + '" inputmode="numeric" data-f="cur" data-s="' + id + '" value="' + esc(fr(rr.cur, s)) + '" placeholder="' + (fmtHint(s) || 'введите') + '"></div></div>';
+    if (open && fromYm) h += '<div class="calc">Это «стало» за ' + ymName(fromYm).toLowerCase() + '. Исправление поменяет и тот месяц.</div>';
+    h += '<div class="row" style="justify-content:flex-start;gap:16px;flex-wrap:wrap">' + (open ? (l.prev !== null ? '<button class="link" style="font-size:13px" data-a="lockPrev" data-s="' + id + '">Готово, закрыть «было»</button>' : '') : '<button class="link" style="font-size:13px" data-a="editPrev" data-s="' + id + '">Исправить «было»</button>') + (l.prev !== null && !hasStart ? '<button class="link" style="font-size:13px" data-a="replMeter" data-s="' + id + '">Новый счётчик?</button>' : '') + '</div>';
+  }
+  if (l.manual) h += '<div class="calc">Сумма введена вручную</div>';
+  else if (l.amount !== null) {
+    h += '<div class="calc">';
+    for (const pt of l.parts) h += '<div><span>' + esc(pt.label) + (pt.basis === 'sum' ? '' : ': ' + dec(pt.q, 3) + ' ' + esc(BUNIT(pt.basis, s)) + ' × ' + dec(pt.r) + ' ₴') + '</span><span class="n">' + money(pt.k) + '</span></div>';
+    if (l.fee) h += '<div><span>' + (s.kind === 'meter' ? 'Абонплата' : 'В месяц') + '</span><span class="n">' + money(l.fee) + '</span></div>';
+    if (s.kind === 'meter') h += '<div><span>Расход</span><span class="n">' + dec(l.use, 3) + ' ' + esc(s.unit || '') + '</span></div>';
+    h += '</div>';
+  }
+  if (l.err) h += '<div class="msg ' + (l.err === 'Впишите «стало»' ? 'm' : 'e') + '">' + esc(l.err) + (l.err.startsWith('Нет тарифа') ? ' — <button class="link" data-a="openSvc" data-s="' + id + '">добавить</button>' : '') + '</div>';
+  for (const w of l.warn) h += '<div class="msg w">' + esc(w) + '</div>';
+  const ov = (m.ov || {})[s.id];
+  const hasOv = ov !== undefined && ov !== '';
+  h += '<details' + (hasOv ? ' open' : '') + '><summary class="m" style="cursor:pointer;padding:8px 0">В квитанции другая сумма, чем здесь?</summary><div class="calc" style="margin-bottom:6px">Иногда сумма в квитанции не совпадает с расчётом: поставщик сделал перерасчёт, посчитал по норме или была поверка счётчика. Тогда впишите сюда сумму из квитанции — в счёт жильцу пойдёт она, а не расчёт по цене. Если суммы совпадают — ничего не вписывайте.</div><label class="f" for="ovx-' + id + '">Сумма из квитанции, грн</label><input id="ovx-' + id + '" inputmode="decimal" data-f="ov" data-s="' + id + '" value="' + esc(ov ?? '') + '" placeholder="пусто = считать по показаниям и цене">' + (hasOv ? '<button class="link" style="font-size:13px" data-a="clrOv" data-s="' + id + '">Убрать — снова считать по цене</button>' : '') + '</details>';
+  return h + lineBtns + '</div>';
+}
+
+function monthView(h) {
+  const a = apt(), m = S.months.find(x => x.apt === a.id && x.ym === S.ym);
+  if (!m) { S.view = 'home'; return home(h); }
+  const c = calc(m.ym), [st, cl] = statusOf(m), paid = paidFor(m.ym);
+  h += '<div class="top"><button class="back" data-a="go" data-v="home">‹ ' + esc(a.name) + '</button></div><div class="row"><h1>' + ymName(m.ym) + '</h1><span class="pill ' + cl + '">' + st + '</span></div>';
+  if (m.issued) { const d = diffOf(m); h += d ? '<div class="banner p-bad">После отправки расчёт изменился на ' + (d > 0 ? '+' : '') + money(d) + '. Выставленный счёт (' + money(m.issued.total) + ') не меняется — разница уходит строкой «перерасчёт» в следующий месяц. <button class="link" data-a="moveFix">Перенести разницу</button></div>' : '<div class="note">Выставлен ' + fmtDate(m.issued.at) + ' на ' + money(m.issued.total) + '. Правки после отправки переносятся перерасчётом в следующий месяц.</div>'; }
+  const ed = !!(S.mEdit && S.mEdit.ym === m.ym);
+  const meters = c.tenant.filter(l => l.kind === 'meter'), fixed = c.tenant.filter(l => l.kind !== 'meter');
+  h += '<div class="mgrid"><div class="mmain">';
+  if (meters.length) h += '<h2>По счётчикам</h2><div class="lg">' + meters.map(l => lineCard(l, m)).join('') + '</div>';
+  if (fixed.length) h += '<h2>Ежемесячные</h2><div class="lg">' + fixed.map(l => lineCard(l, m)).join('') + '</div>';
+  if (c.adj.length) h += '<h2>Перерасчёты</h2>' + c.adj.map((a, i) => '<div class="card row"><span>' + esc(a.label) + '</span><span class="row"><span class="amt">' + (a.amount > 0 ? '+' : '') + money(a.amount) + '</span>' + (m.issued ? '' : '<button class="x" aria-label="Убрать перерасчёт" data-a="delAdj" data-i="' + i + '">×</button>') + '</span></div>').join('');
+  if (c.owner.length) h += '<h2>За счёт владельца (жильцу не показывается)</h2><div class="lg">' + c.owner.map(l => lineCard(l, m)).join('') + '</div><div class="note">Итого владелец: ' + money(c.ownerTotal) + '</div>';
+  h += '</div><aside class="mside"><h2>Счёт</h2>';
+  h += '<div class="tot"><div class="row"><span class="b">Итого жильцу</span><span class="big">' + money(c.total) + '</span></div><div class="m">' + (c.missing ? 'не заполнено строк: ' + c.missing + ' — они не вошли в итог' : 'все строки заполнены') + (paid ? ' · оплачено ' + money(paid) : '') + '</div>' + mixBar(c.tenant) + '</div>';
+  h += '<div id="deskAct" class="dact"></div>';
+  const ps = S.pays.filter(p => p.apt === a.id && p.ym === m.ym);
+  if (ps.length) h += '<h2>Оплаты</h2>' + ps.map(p => '<div class="card row"><span>' + fmtDate(p.date) + (p.note ? ' · ' + esc(p.note) : '') + '</span><span class="row"><span class="amt">' + money(p.amount) + '</span><button class="x" aria-label="Удалить оплату" data-a="delPay" data-id="' + esc(p.id) + '">×</button></span></div>').join('');
+  if ((m.moved || []).length) h += '<h2>Журнал исправлений</h2>' + m.moved.map(x => '<div class="note">' + fmtDate(x.at) + ': разница ' + (x.amount > 0 ? '+' : '') + money(x.amount) + ' перенесена в ' + ymName(x.to).toLowerCase() + '</div>').join('');
+  h += '</aside></div><div style="margin-top:24px"><button class="btn d" data-a="delMonth">Удалить месяц</button></div>';
+  if (ed) return {h, bar: '<button class="btn" style="flex:1" data-a="cancelLine">Отменить</button><button class="btn p" style="flex:1" data-a="saveLine">Сохранить</button>'};
+  return {h, bar: '<button class="btn" data-a="pay">Оплата</button><button class="btn p" data-a="send"' + (c.lines.length ? '' : ' disabled') + '>Отправить</button>'};
+}
+
+function svcsView(h) {
+  const a = apt(), ym = thisYm();
+  h += '<div class="top"><button class="back" data-a="go" data-v="more">‹ Настройки</button></div><div class="row"><h1>Услуги и тарифы</h1><div id="deskAct" class="dact"></div></div><div class="note">Тариф действует с указанного месяца. Прошлые месяцы считаются по тарифу, который действовал тогда.</div>';
+  h += '<div class="lg">';
+  for (const s of aptSvcs()) {
+    const p = Core.periodFor(s, ym);
+    h += '<button class="card tap" data-a="openSvc" data-s="' + esc(s.id) + '"><div class="row"><span class="b">' + dot(s) + esc(s.name) + '</span><span class="m">' + KIND[s.kind] + (s.payer === 'owner' ? ' · платит владелец' : '') + (s.off ? ' · отключена' : '') + '</span></div><div class="m">' + (p ? esc(p.provider || 'поставщик не указан') + ' · с ' + ymFrom(p.from) + ' · ' + (p.parts || []).map(x => esc(x.label) + ' ' + dec(x.rate) + ' ₴').join(', ') + (Core.num(p.fee) ? ' · фикс ' + dec(p.fee, 2) + ' ₴' : '') : '<span style="color:var(--bad)">нет тарифа</span>') + '</div></button>';
+  }
+  h += '</div>';
+  const prov = {};
+  for (const s of aptSvcs()) { const p = Core.periodFor(s, ym); if (p && p.provider && !s.off) { const k = p.provider; (prov[k] = prov[k] || {acc: new Set(), svcs: []}).svcs.push(s.name); if (p.account) prov[k].acc.add(p.account); } }
+  h += '<h2>Поставщики</h2>' + (Object.keys(prov).length ? '<div class="lg">' + Object.entries(prov).map(([n, v]) => '<div class="card"><div class="b">' + esc(n) + '</div><div class="m">' + esc(v.svcs.join(', ')) + (v.acc.size ? ' · о/р ' + esc([...v.acc].join(', ')) : '') + '</div></div>').join('') + '</div>' : '<div class="note">Пока нет. Поставщик указывается в услуге, в периоде тарифа.</div>') + '<div class="note">Сменить поставщика: откройте услугу → «+ Поставщик или тариф с даты».</div>';
+  return {h, bar: '<button class="btn p" data-a="newSvc">+ Добавить услугу</button>'};
+}
+
+function normSvc(s) { // старые записи → новый вид: у каждой строки тарифа своя база, абонплата — отдельной строкой
+  if (s.kind === 'area' || s.kind === 'people') { const k = s.kind; s.kind = 'fixed'; for (const p of s.periods || []) p.parts = (p.parts || []).map(x => ({...x, basis: x.basis || (Core.num(x.qty) !== null ? 'qty' : k)})); }
+  for (const p of s.periods || []) {
+    p.parts = (p.parts || []).map(x => { const b = x.basis || (Core.num(x.qty) !== null ? 'qty' : s.kind === 'meter' ? 'usage' : 'sum'); const o = {...x, basis: b}; if (b === 'qty' && Core.num(o.qty) === 1) { o.basis = 'sum'; delete o.qty; } return o; });
+    if (Core.num(p.fee)) p.parts.push({label: s.kind === 'meter' ? 'Абонплата' : 'Сумма в месяц', basis: 'sum', rate: p.fee});
+    p.fee = 0;
+  }
+  return s;
+}
+const BASES = kind => kind === 'meter' ? [['usage', 'Цена × расход по счётчику'], ['sum', 'Одна сумма в месяц (абонплата)']] : [['sum', 'Одна сумма в месяц'], ['area', 'Цена × площадь квартиры'], ['people', 'Цена × число жильцов'], ['qty', 'Цена × постоянное количество']];
+const BASIS_HELP = {usage: 'Сколько израсходовали по счётчику × цена за единицу.', sum: 'Одна и та же сумма каждый месяц, от расхода не зависит.', area: 'Площадь квартиры × цена за 1 м². Площадь берётся из настроек квартиры.', people: 'Число жильцов × цена на человека.', qty: 'Количество из договора (например, 26,17 м³ мощности для доставки газа) × цена. От расхода не зависит.'};
+function provPicker(p, i) {
+  const all = [...new Set(S.svcs.flatMap(x => (x.periods || []).map(q => q.provider)).concat(p.provider || '').filter(Boolean))].sort();
+  if (S.newProv === i || !all.length) return '<label class="f" for="pv' + i + '">Поставщик</label><input id="pv' + i + '" data-p="' + i + '" data-k="provider" value="' + esc(p.provider || '') + '" placeholder="Например: Нафтогаз України">';
+  return '<label class="f" for="pv' + i + '">Поставщик</label><select id="pv' + i + '" data-p="' + i + '" data-k="provider" data-rr="1"><option value="">— не указан —</option>' + all.map(n => '<option' + (n === p.provider ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '<option value="__new">＋ Другой поставщик…</option></select>';
+}
+function perForm(s, p, i) {
+  const a = apt();
+  const accOpen = (S.accOpen || {})[i] || !p.account;
+  let h = '<div>' + provPicker(p, i) + '</div>';
+  h += '<label class="f" for="pa' + i + '" style="margin-top:8px">Лицевой счёт' + '' + '</label><div class="row" style="gap:8px"><input id="pa' + i + '" data-p="' + i + '" data-k="account" value="' + esc(p.account || '') + '" placeholder="номер из квитанции поставщика"' + (accOpen ? '' : ' readonly tabindex="-1" style="opacity:.75"') + '>' + (accOpen ? '' : '<button class="btn s" aria-label="Изменить лицевой счёт" data-a="openAcc" data-p="' + i + '">' + IC.pen + '</button>') + '</div>';
+  h += '<label class="f" for="pf' + i + '" style="margin-top:8px">Эта цена действует с</label><input id="pf' + i + '" type="month" data-p="' + i + '" data-k="from" value="' + esc(p.from) + '"><div class="calc">Месяц, с которого поставщик берёт эту цену. Месяцы раньше считаются по прежней цене из «Истории».</div>';
+  if (s.kind === 'bill') return h + '<div class="note">Цены здесь нет: сумму вписываете в каждом месяце из квитанции. Если в следующем месяце не впишете — возьмётся прошлая сумма.</div>';
+  h += '<h2 style="margin:16px 0 4px">Как считается сумма</h2><div class="calc">Одна строка здесь — одна строка квитанции. Если в квитанции несколько строк (вода и стоки, газ и абонплата) — добавьте строку на каждую.</div>';
+  (p.parts || []).forEach((pt, j) => {
+    const b = pt.basis, unit = b === 'usage' ? (s.unit || 'ед.') : b === 'area' ? 'м²' : b === 'people' ? 'чел.' : 'ед.';
+    h += '<div class="card" style="background:var(--soft);margin:6px 0"><div class="row"><input aria-label="Название" data-p="' + i + '" data-j="' + j + '" data-k="label" value="' + esc(pt.label || '') + '" placeholder="Название строки, как в квитанции" style="background:var(--card)"><button class="x" aria-label="Удалить" data-a="delPart" data-p="' + i + '" data-j="' + j + '">×</button></div>';
+    h += '<div class="grid2" style="margin-top:6px;grid-template-columns:1fr"><div><label class="f">Способ</label><select data-p="' + i + '" data-j="' + j + '" data-k="basis" data-rr="1">' + BASES(s.kind).map(([v, t]) => '<option value="' + v + '"' + (v === b ? ' selected' : '') + '>' + t + (v === 'area' && a.area ? ' (' + dec(a.area, 2) + ' м²)' : v === 'people' && a.residents ? ' (' + dec(a.residents, 0) + ')' : '') + '</option>').join('') + '</select></div><div><label class="f">' + (b === 'sum' ? 'Сумма в месяц, грн' : 'Цена за 1 ' + esc(unit) + ', грн') + '</label><input inputmode="decimal" data-p="' + i + '" data-j="' + j + '" data-k="rate" value="' + esc(pt.rate ?? '') + '" placeholder="0,00"></div></div>';
+    h += '<div class="calc">' + esc(BASIS_HELP[b] || '') + '</div>';
+    if (b === 'qty') h += '<label class="f" style="margin-top:6px">Количество из договора (например, 26,17)</label><input inputmode="decimal" data-p="' + i + '" data-j="' + j + '" data-k="qty" value="' + esc(pt.qty ?? '') + '">';
+    h += '</div>';
+  });
+  h += '<button class="link" data-a="addPart" data-p="' + i + '">+ Ещё строка квитанции</button>';
+  // пример расчёта
+  const ms = S.months.filter(m => m.apt === S.aptId), ym = (aptMonths().find(m => m.ym >= p.from) || {}).ym || p.from;
+  try { const l = Core.line({...s, periods: [{...p, from: '0000-01'}]}, ym, ms, a); h += '<div class="banner" style="background:var(--card)"><div class="m">Проверка — так посчитается ' + ymName(ym).toLowerCase() + ':</div>' + (l.amount !== null ? l.parts.map(x => '<div class="row calc"><span>' + esc(x.label || '') + (x.basis === 'sum' ? '' : ' ' + dec(x.q, 3) + ' ' + esc(BUNIT(x.basis, s)) + ' × ' + dec(x.r)) + '</span><span class="n">' + money(x.k) + '</span></div>').join('') + '<div class="row b"><span>Итого</span><span class="n">' + money(l.amount) + '</span></div>' : '<div class="m">' + esc(l.err || 'нет данных') + '</div>') + '</div>'; } catch (e) {}
+  return h;
+}
+// экран услуги: открывается для просмотра (защита от случайных правок); «Изменить» → форма → «Сохранить»
+const safeUrl = u => /^https:\/\/[^\s"'<>]+$/.test(u || '') ? u : null;
+const linkName = u => { try { const x = new URL(u); if (/kub\.energy$/.test(x.hostname)) return 'Куб'; if (x.hostname === 't.me') return '@' + x.pathname.replace(/^\//, '').split('/')[0]; return x.hostname.replace(/^www\./, ''); } catch (e) { return u; } };
+function linkBtns(s) { return (s.links || []).filter(x => safeUrl(x.url)).map(x => '<a class="lrow" href="' + esc(x.url) + '" target="_blank" rel="noopener"><span>' + esc(LV(x, 'label') || linkName(x.url)) + '</span><span class="ar">' + IC.ext + '</span></a>').join(''); }
+function linkBtnsOld(s) { return (s.links || []).filter(x => safeUrl(x.url)).map(x => '<a class="btn" style="flex:1 1 auto;text-decoration:none;text-align:center;display:inline-block;background:var(--soft);color:var(--acc);border:1.5px solid var(--line)" href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.label || x.url) + ' ' + IC.ext + '</a>').join(''); }
+function infoRows(s) { return (s.info || []).map(x => '<div class="kv"><div class="m">' + esc(LV(x, 'k')) + '</div><div style="user-select:all">' + esc(LV(x, 'v')) + '</div></div>').join(''); }
+const TASK_YM = () => { const t = today(); return +t.slice(8, 10) >= 25 ? t.slice(0, 7) : Core.prevYm(t.slice(0, 7)); };
+const STEP_T = {send: ['', 'Передать показания'], pay: ['', 'Оплатить']};
+const SVG = d => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>';
+const IC = {pen: SVG('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>'), copy: SVG('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/>'), ext: SVG('<path d="M14 5h5v5M19 5l-8 8M17 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4"/>'), set: SVG('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>')};
+// тексты услуг хранятся на двух языках: поле и поле_uk; показываем по языку приложения
+const UKM = () => lang() === 'uk', TXK = ['where', 'when', 'how'];
+const LV = (o, k) => (o && UKM() && o[k + '_uk']) || (o && o[k]) || '';
+// подсказка шага: сначала две строки, полностью — по «Подробнее»
+function howHtml(s, st) {
+  if (!st.how) return '';
+  const k = s.id + '_' + st.t, open = (S.howOpen || {})[k], long = st.how.length > 90 || st.how.includes('\n');
+  return '<div class="m how' + (long && !open ? ' clamp' : '') + '">' + esc(st.how) + '</div>' + (long ? '<button class="link more" data-a="toggleHow" data-k="' + esc(k) + '">' + (open ? 'Свернуть' : 'Подробнее') + '</button>' : '');
+}
+const stepsOf = s => ['send', 'pay'].filter(t => s[t] && (s[t].where || s[t].how || s[t].copy || s[t].url)).map(t => ({t, ...s[t], where: LV(s[t], 'where'), when: LV(s[t], 'when'), how: LV(s[t], 'how')}));
+function stepHtml(s, st, done) {
+  const [ic, ttl] = STEP_T[st.t], u = safeUrl(st.url);
+  return '<div class="step' + (done ? ' dn' : '') + '">' + (done !== undefined ? '<button class="chk' + (done ? ' on' : '') + '" data-a="tick" data-s="' + esc(s.id) + '" data-t="' + st.t + '" aria-label="Сделано">' + (done ? '✓' : '') + '</button>' : '') + '<div style="flex:1;min-width:0"><div class="b">' + ttl + (st.where ? ' — ' + esc(st.where) : '') + '</div>' + (done ? '<div class="m" style="color:var(--ok)">сделано ' + fmtDate(done) + ' · снять ✓, чтобы увидеть шаги</div>' : '') + (done ? '' : (st.when ? '<div class="m">' + esc(st.when) + '</div>' : '') + howHtml(s, st) + (st.copy || u || st.t === 'send' ? '<div class="acts">' + copyBtns(s, st) + (u ? '<a class="btn lk" href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(linkName(u)) + ' ' + IC.ext + '</a>' : '') + '</div>' : '')) + '</div></div>';
+}
+function moreLinks(s) { const used = stepsOf(s).map(x => x.url); const ls = (s.links || []).filter(x => safeUrl(x.url) && !used.includes(x.url)); return ls.length ? '<div class="m" style="margin-top:12px">Ещё ссылки</div>' + linkBtns({links: ls}) : ''; }
+function partText(x, s) { const a = apt(), b = x.basis, r = Core.num(x.rate); const price = r === null ? '—' : dec(r) + ' грн'; return b === 'sum' ? price + ' в месяц' : b === 'usage' ? price + ' за 1 ' + (s.unit || 'ед.') + ' × расход по счётчику' : b === 'area' ? price + ' за 1 м² × площадь ' + (a.area ? dec(a.area, 2) + ' м²' : '(не указана)') : b === 'people' ? price + ' на человека × ' + (a.residents ? dec(a.residents, 0) : '?') + ' чел.' : price + ' × ' + dec(Core.num(x.qty), 3) + ' (количество по договору)'; }
+function svcRead(h, s) {
+  const ps = (s.periods || []).map((p, i) => [p, i]).sort((x, y) => x[0].from < y[0].from ? 1 : -1), curI = S.perIdx !== undefined && s.periods[S.perIdx] ? S.perIdx : (ps[0] || [])[1], k3 = KIND3.find(k => k[0] === s.kind) || KIND3[1];
+  const row = (k, v, n) => '<div style="padding:7px 0;border-top:1px solid var(--line)"><div class="row"><span class="m">' + k + '</span><span class="b" style="text-align:right">' + v + '</span></div>' + (n ? '<div class="calc" style="margin:2px 0 0">' + n + '</div>' : '') + '</div>';
+  h += '<div class="top"><button class="back" data-a="cancelSvc">‹ Назад</button></div><h1>' + esc(s.name) + '</h1>';
+  h += '<div class="card">' + row('Как начисляется', esc(k3[1]), esc(k3[2])).replace('border-top:1px solid var(--line)', '');
+  if (s.kind === 'meter') h += row('Единица', esc((UNITS.find(u => u[0] === s.unit) || [0, s.unit || '—'])[1])) + row('Табло счётчика', esc(fmtHint(s) || '—'), 'столько цифр на счётчике; показания вводятся цифрами подряд');
+  if (s.kind !== 'meter' && (s.periods || []).some(p => (p.parts || []).some(x => x.basis === 'area'))) h += row('Площадь', apt().area ? dec(apt().area, 2) + ' м²' : 'не указана', 'меняется в настройках квартиры');
+  h += row('Кому выставлять', s.payer === 'owner' ? 'Плачу сам' : 'В счёт жильцу', s.payer === 'owner' ? 'жилец эту услугу не видит, она только для вашего учёта' : 'сумма входит в счёт, который вы отправляете жильцу') + (s.off ? row('Состояние', 'не начисляется', 'в новых месяцах её нет') : '') + '</div>';
+  if (curI !== undefined) {
+    const p = s.periods[curI], isCur = p === (ps[0] || [])[0];
+    h += '<h2>' + (isCur ? 'Поставщик и цена сейчас' : 'Цена, действовавшая с ' + ymFrom(p.from)) + '</h2><div class="card">' + row('Поставщик', esc(p.provider || 'не указан')).replace('border-top:1px solid var(--line)', '') + row('Лицевой счёт', esc(p.account || 'не указан')) + row('Действует с', ymName(p.from));
+    if (s.kind === 'bill') h += row('Сумма', 'из квитанции', 'каждый месяц вписываете в месяце');
+    else for (const x of p.parts || []) h += row(esc(x.label || 'Строка'), esc(partText(x, s)), esc(BASIS_HELP[x.basis] || ''));
+    h += '</div>';
+    if (!isCur) h += '<button class="link" data-a="pickPer" data-p="' + ps[0][1] + '">‹ к текущей цене</button>';
+  }
+  if (stepsOf(s).length || (s.links || []).length || (s.info || []).length) h += '<h2>Где платить и передавать показания</h2><div class="card">' + stepsOf(s).map(st => stepHtml(s, st)).join('').replace('border-top:1px dashed', 'border-top:0 dashed') + moreLinks(s) + ((s.info || []).length ? '<div style="margin-top:8px">' + infoRows(s) + '</div><div class="calc" style="margin-top:6px">Только для вас — жильцу не показывается.</div>' : '') + '</div>';
+  h += '<button class="btn" style="width:100%;margin:8px 0 4px" data-a="addPer">Цена или поставщик поменялись…</button><div class="note">Спросим, с какого месяца. Прежняя цена останется для прошлых месяцев.</div>';
+  if (ps.length > 1) { h += '<h2>История цен</h2>'; for (const [p, i] of ps) { if (i === curI) continue; h += '<button class="card tap" data-a="pickPer" data-p="' + i + '"><div class="row"><span class="b">С ' + ymFrom(p.from) + '</span><span class="link" style="padding:0">Посмотреть ›</span></div><div class="m">' + esc((p.provider || 'поставщик не указан') + ' · ' + (p.parts || []).map(x => (x.label ? x.label + ' ' : '') + (Core.num(x.rate) !== null ? dec(x.rate) + ' грн' : '')).join(', ')) + '</div></button>'; } }
+  return {h, bar: '<button class="btn" data-a="cancelSvc">Назад</button><button class="btn p" data-a="editSvc">' + IC.pen + ' Изменить</button>'};
+}
+function svcEdit(h) {
+  const s = S.draft;
+  if (!S.svcEditing) return svcRead(h, s);
+  const ps = (s.periods || []).map((p, i) => [p, i]).sort((x, y) => x[0].from < y[0].from ? 1 : -1);
+  const curI = S.perIdx !== undefined && s.periods[S.perIdx] ? S.perIdx : (ps[0] || [])[1];
+  const isNew = !S.svcs.some(x => x.id === s.id);
+  h += '<div class="top"><button class="back" data-a="cancelSvc">‹ Отмена</button></div><div class="row"><h1>' + esc(s.name || 'Новая услуга') + '</h1><span class="pill p-wa">правка</span></div>';
+  if (S.newPer && s.periods[S.newPer.i]) h += '<div class="banner p-wa">Новая цена с ' + ymFrom(s.periods[S.newPer.i].from) + '. Впишите ниже новые цифры (или нового поставщика) и нажмите «Сохранить». Старая цена осталась в «Истории» — по ней считаются прошлые месяцы.</div>';
+  h += '<div class="card"><label class="f" for="s-name">Название</label><input id="s-name" data-d="name" value="' + esc(s.name) + '" placeholder="Например: Газ, Вода, Интернет">';
+  h += '<label class="f" style="margin-top:10px">Как начисляется</label>' + KIND3.map(([k, t, d]) => '<label class="row" style="justify-content:flex-start;gap:10px;padding:6px 0;cursor:pointer"><input type="radio" name="kind" value="' + k + '" data-d="kind" data-rr="1" style="width:22px;min-height:22px"' + (s.kind === k ? ' checked' : '') + '><span><span class="b">' + t + '</span><br><span class="m">' + d + '</span></span></label>').join('');
+  if (s.kind === 'meter') {
+    const uCustom = s.unit && !UNITS.some(u => u[0] === s.unit), dKey = Core.num(s.dInt) + ',' + Core.num(s.dFrac), dCustom = s.dInt !== undefined && s.dInt !== null && !DISPLAYS.some(([x, y]) => x + ',' + y === dKey);
+    h += '<label class="f" for="s-unit" style="margin-top:8px">В чём считает счётчик</label><select id="s-unit" data-d="unitSel" data-rr="1">' + UNITS.map(([u, t]) => '<option value="' + u + '"' + (u === s.unit ? ' selected' : '') + '>' + t + '</option>').join('') + '<option value="__c"' + (uCustom || S.unitCustom ? ' selected' : '') + '>другая единица…</option></select>' + (uCustom || S.unitCustom ? '<input data-d="unit" value="' + esc(s.unit || '') + '" placeholder="единица" style="margin-top:6px">' : '');
+    h += '<label class="f" for="s-disp" style="margin-top:8px">Сколько цифр на табло</label><select id="s-disp" data-d="disp" data-rr="1">' + DISPLAYS.map(([x, y]) => '<option value="' + x + ',' + y + '"' + (x + ',' + y === dKey ? ' selected' : '') + '>' + fmtHint({dInt: x, dFrac: y}) + '  (' + x + ' до запятой' + (y ? ', ' + y + ' после' : '') + ')</option>').join('') + '<option value="__c"' + (dCustom || S.dispCustom ? ' selected' : '') + '>другое…</option></select>';
+    if (dCustom || S.dispCustom) h += '<div class="grid2" style="margin-top:6px"><div><label class="f">Цифр до запятой</label><input inputmode="numeric" data-d="dInt" value="' + esc(s.dInt ?? '') + '"></div><div><label class="f">После запятой</label><input inputmode="numeric" data-d="dFrac" value="' + esc(s.dFrac ?? '') + '"></div></div>';
+    h += '<div class="calc">Посмотрите на счётчик: сколько чёрных цифр и сколько красных (после запятой). Тогда показания можно вводить цифрами подряд — запятая встанет сама.</div>';
+  }
+  h += '<label class="f" style="margin-top:10px">Кому выставлять эту услугу</label><div class="grid2"><button class="btn' + (s.payer !== 'owner' ? ' p' : '') + '" data-a="setPayer" data-v="tenant">В счёт жильцу</button><button class="btn' + (s.payer === 'owner' ? ' p' : '') + '" data-a="setPayer" data-v="owner">Плачу сам</button></div>';
+  h += '<div class="calc">' + (s.payer === 'owner' ? 'Выбрано «Плачу сам»: услуга считается только для вас, в счёт жильцу не попадает и жилец её не видит.' : 'Выбрано «В счёт жильцу»: сумма войдёт в счёт, который вы отправляете жильцу.') + '</div></div>';
+  if (curI !== undefined) {
+    const p = s.periods[curI], isCur = p === (ps[0] || [])[0];
+    h += '<h2>' + (isCur ? 'Поставщик и цена сейчас' : 'Цена, действовавшая с ' + ymFrom(p.from)) + '</h2><div class="card">' + perForm(s, p, curI) + '</div>';
+  }
+  if (!S.newPer) h += '<button class="btn" style="width:100%;margin:4px 0 8px" data-a="addPer">Цена или поставщик поменялись…</button>';
+  const stepF = (t, ttl, ph) => '<div class="card"><div class="b">' + ttl + '</div>' + [['where', 'Куда / где', ph[0]], ['when', 'Когда', ph[1]], ['how', 'Что выбрать, что ввести', ph[2]], ['copy', 'Номер, который нужен (скопируется одним нажатием)', ph[3]], ['url', 'Ссылка https://', 'https://…']].map(([k, lb, pl]) => '<label class="f" for="st-' + t + k + '">' + lb + '</label>' + (k === 'how' ? '<textarea id="st-' + t + k + '" data-d="' + t + '.' + k + (UKM() ? '_uk' : '') + '" style="min-height:64px" placeholder="' + esc(pl) + '">' + esc(LV(s[t], k)) + '</textarea>' : '<input id="st-' + t + k + '" data-d="' + t + '.' + k + (UKM() && TXK.includes(k) ? '_uk' : '') + '" value="' + esc(TXK.includes(k) ? LV(s[t], k) : (s[t] || {})[k] || '') + '" placeholder="' + esc(pl) + '">')).join('') + '</div>';
+  h += '<h2>Памятка: передать и оплатить</h2><div class="note">Появится на главной списком дел на месяц. Пустое — не показывается.</div>' + (s.kind === 'meter' ? stepF('send', 'Передать показания', ['Куб', 'с 1 по 5 число', 'Передати показання → проверить адрес', 'о/р']) : '') + stepF('pay', 'Оплатить', ['Куб', 'когда придёт счёт', 'Інші послуги → Вода → КП …', 'о/р']);
+  h += '<h2>Ещё ссылки и заметки <span class="m">(не обязательно)</span></h2><div class="card"><div class="calc" style="margin-top:0">Можно оставить пустым. Здесь то, что пригодится вам, а не жильцу.</div><label class="f" for="s-links">Полезные ссылки — каждая с новой строки: название, черта |, адрес</label><textarea id="s-links" data-d="linksTxt" style="min-height:110px" placeholder="Оплатить | https://…">' + esc(s.linksTxt ?? (s.links || []).map(x => LV(x, 'label') + ' | ' + x.url).join('\n')) + '</textarea><label class="f" for="s-info" style="margin-top:8px">Заметки — каждая с новой строки: о чём, черта |, сама заметка. Например: «№ счётчика | 0566849»</label><textarea id="s-info" data-d="infoTxt" style="min-height:110px" placeholder="№ счётчика | 0566849">' + esc(s.infoTxt ?? (s.info || []).map(x => LV(x, 'k') + ' | ' + LV(x, 'v')).join('\n')) + '</textarea><div class="calc">Номер счётчика, EIC, как войти в кабинет, когда передавать показания. Жилец этого не видит.</div></div>';
+  if (ps.length > 1) {
+    h += '<h2>История цен</h2>';
+    for (const [p, i] of ps) { if (i === curI) continue; const sum = (p.parts || []).map(x => (x.label ? x.label + ' ' : '') + (Core.num(x.rate) !== null ? dec(x.rate) + ' грн' : '')).join(', '); h += '<button class="card tap" data-a="pickPer" data-p="' + i + '"><div class="row"><span class="b">С ' + ymFrom(p.from) + '</span><span class="link" style="padding:0">Открыть ›</span></div><div class="m">' + esc((p.provider || 'поставщик не указан') + (sum ? ' · ' + sum : '')) + '</div></button>'; }
+  }
+  if (!isNew) {
+    h += '<div class="card" style="margin-top:16px"><label class="row" style="cursor:pointer"><span><span class="b">Больше не начислять</span><br><span class="m">Услуга пропадёт из новых месяцев, прошлые не изменятся</span></span><input type="checkbox" data-d="off" style="width:24px;min-height:24px"' + (s.off ? ' checked' : '') + '></label></div>';
+    if (curI !== undefined && s.periods.length > 1) h += '<button class="link" style="color:var(--bad)" data-a="delPer" data-p="' + curI + '">Удалить эту цену (если внесена по ошибке)</button><br>';
+    h += '<button class="link" style="color:var(--bad)" data-a="delSvc">Удалить услугу совсем</button>';
+  }
+  return {h, bar: '<button class="btn" data-a="cancelSvc">Отмена</button><button class="btn p" data-a="saveSvc">Сохранить</button>'};
+}
+
+function aptEdit(h) {
+  const a = S.draft;
+  h += '<div class="top"><button class="back" data-a="cancelApt">‹ Отмена</button></div><h1>' + (S.apts.some(x => x.id === a.id) ? 'Квартира' : 'Новая квартира') + '</h1><div class="card">';
+  for (const [k, t, im] of [['name', 'Короткое название', ''], ['address', 'Адрес', ''], ['area', 'Площадь, м² (для ОСББ)', 'decimal'], ['residents', 'Жильцов (для услуг «по людям»)', 'numeric'], ['tenant', 'Имя жильца', '']]) h += '<label class="f" for="a-' + k + '" style="margin-top:8px">' + t + '</label><input id="a-' + k + '" data-d="' + k + '" value="' + esc(a[k] ?? '') + '"' + (im ? ' inputmode="' + im + '"' : '') + '>';
+  h += '</div>';
+  if (S.apts.some(x => x.id === a.id)) h += '<div style="margin-top:20px"><button class="btn d" data-a="delApt">Удалить эту квартиру</button><div class="note">Удалятся квартира, её услуги, месяцы и оплаты. Перед удалением можно скачать копию.</div></div>';
+  return {h, bar: '<button class="btn" data-a="cancelApt">Отмена</button><button class="btn p" data-a="saveApt"' + (a.name ? '' : '') + '>Сохранить</button>'};
+}
+
+// ---- шторки ----
+function sheet(html) { $('#sheetIn').innerHTML = L(html); $('#sheet').hidden = false; }
+function closeSheet() { $('#sheet').hidden = true; $('#sheetIn').innerHTML = ''; }
+function confirmSheet(text, okText, fn) { S.onOk = fn; sheet('<p class="b" style="font-size:18px">' + esc(text) + '</p><div class="row" style="gap:8px"><button class="btn" data-a="closeSheet">Отмена</button><button class="btn p d" style="background:var(--bad);color:#fff" data-a="ok">' + esc(okText) + '</button></div>'); }
+
+const ICON = n => { n = n.toLowerCase(); return /домоф/.test(n) ? '🔔' : /газ/.test(n) ? '🔥' : /вод/.test(n) ? '💧' : /елект|элект|світ|свет/.test(n) ? '⚡' : /осбб|будин|дом/.test(n) ? '🏢' : /інтер|интер/.test(n) ? '🌐' : /сміт|мусор/.test(n) ? '🗑' : '•'; };
+// данные расчёта для жильца: из них и текст, и PDF; при отправке сохраняются как есть (v:2 — с пояснениями)
+const BASIS_NOTE = (b, s) => b === 'usage' || b === 'meter' ? 'расход за месяц × цена поставщика за 1 ' + (s.unit || 'ед.') : b === 'area' ? 'площадь квартиры × цена за 1 м²' : b === 'people' ? 'число жильцов × цена на человека' : b === 'qty' ? 'постоянный объём по договору × цена; не зависит от расхода' : b === 'sum' ? 'постоянная сумма в месяц' : '';
+function docData(m, c) {
+  const a = apt(), items = [];
+  for (const l of c.tenant) {
+    if (l.amount === null) continue;
+    const rows = [], u = l.svc.unit || '', acc = l.period && l.period.account;
+    if (acc) rows.push(['Лицевой счёт', String(acc), 'номер у поставщика — по нему можно сверить с его квитанцией']);
+    if (l.kind === 'meter' && !l.manual) {
+      rows.push(['Было', fr(l.prev, l.svc) + ' ' + u, l.prevSrc === 'start' ? 'начальное показание, снято ' + fmtDate(endOfMonth(Core.prevYm(m.ym))) + ' — конец прошлого месяца = начало этого' : 'показание на ' + (l.prevSrc ? fmtDate(endOfMonth(l.prevSrc)) + ' — конец прошлого месяца' : 'конец прошлого месяца') + ' = начало этого']);
+      if (l.repl) { rows.push(['Старый счётчик — снят', fr(l.oldEnd, l.svc) + ' ' + u, 'последнее показание старого счётчика перед заменой']); rows.push(['Новый счётчик — поставлен', fr(l.start, l.svc) + ' ' + u, 'показание нового счётчика при установке']); }
+      rows.push(['Стало', fr(l.cur, l.svc) + ' ' + u, 'показание на конец месяца' + (l.date ? ', снято ' + fmtDate(l.date) : '')]);
+      rows.push(['Расход', dec(l.use, 3) + ' ' + u, l.repl ? '(снят − было) + (стало − поставлен): счётчик меняли' : 'стало − было = сколько израсходовано за месяц']);
+    }
+    if (!l.manual && l.amount !== 0) for (const p of l.parts) rows.push([l.parts.length > 1 || (p.label && p.label !== l.svc.name && p.label !== 'Газ') ? p.label : 'Цена', p.basis === 'sum' ? money(p.k) : (dec(p.q, 3) + ' ' + BUNIT(p.basis, l.svc)).trim() + ' × ' + dec(p.r) + ' ₴ = ' + money(p.k), BASIS_NOTE(p.basis, l.svc)]);
+    if (l.fee) rows.push([l.kind === 'fixed' ? 'В месяц' : 'Абонплата', money(l.fee), l.kind === 'fixed' ? 'постоянная сумма в месяц' : 'постоянная плата поставщика в месяц, не зависит от расхода']);
+    if (l.manual) rows.push(['По квитанции', money(l.amount), 'сумма из квитанции поставщика за этот месяц']);
+    else if (l.carried) rows.push(['По квитанции', money(l.amount), 'новой квитанции ещё нет — взята сумма за ' + ymName(l.carried).toLowerCase()]);
+    if (l.amount === 0) rows.push(['Сейчас', 'бесплатно', 'поставщик пока не берёт плату; строка для полноты счёта']);
+    items.push({name: l.svc.name, provider: (l.period && l.period.provider) || '', rows, amount: l.amount});
+  }
+  return {v: 2, ym: m.ym, title: ymName(m.ym), from: m.ym + '-01', to: endOfMonth(m.ym), address: a.address || a.name, tenant: a.tenant || '', items, adj: c.adj.map(x => ({label: x.label, amount: x.amount, from: x.from || ''})), total: c.total, at: today()};
+}
+// долг переходит из счёта в счёт: всё выставленное до этого месяца минус оплаты за эти месяцы
+function balOf(d) {
+  const ms = S.months.filter(x => x.apt === S.aptId && x.issued && x.ym < d.ym), ps = S.pays.filter(p => p.apt === S.aptId);
+  const before = ms.reduce((t, x) => t + x.issued.total, 0) - ps.filter(p => p.ym < d.ym).reduce((t, p) => t + p.amount, 0);
+  const now = ps.filter(p => p.ym === d.ym).sort((a, b) => a.date < b.date ? -1 : 1), paid = now.reduce((t, p) => t + p.amount, 0);
+  const hist = ps.filter(p => p.ym <= d.ym).sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 8);
+  return {prev: before, charged: d.total, paid, due: before + d.total - paid, pays: now.map(p => ({date: p.date, amount: p.amount, note: p.note || ''})), hist: hist.map(p => ({date: p.date, ym: p.ym, amount: p.amount, note: p.note || ''}))};
+}
+// документ месяца: выставленный — из сохранённой копии (сумма не меняется), баланс — всегда свежий
+function docFor(m, c) {
+  let d;
+  if (!m.issued) d = docData(m, c);
+  else if (m.issued.data && m.issued.data.v === 2) d = clone(m.issued.data);
+  else { const old = m.issued.data; d = old ? {...docData(m, c), items: old.items, adj: old.adj || [], at: old.at || m.issued.at} : docData(m, c); d.total = m.issued.total; d.at = m.issued.at || d.at; }
+  if (m.issued) { // в старых счетах показания одной строкой — было/стало/расход берём из расчёта (суммы остаются выставленными)
+    const fresh = docData(m, c), RD = ['Было', 'Стало', 'Расход'];
+    d.items = (d.items || []).map(it => { if ((it.rows || []).some(r => r[0] === 'Стало')) return it; const f = fresh.items.find(x => x.name === it.name), rs = f ? f.rows.filter(r => RD.includes(r[0])) : []; return rs.length ? {...it, rows: [...rs, ...(it.rows || []).filter(r => r[0] !== 'Показания')]} : it; });
+  }
+  d.bal = balOf(d); return d;
+}
+const prevLabel = k => k > 0 ? 'Долг на начало месяца' : k < 0 ? 'Переплата с прошлых месяцев' : 'Долг на начало месяца';
+const dueLabel = k => k < 0 ? 'Переплата (зачтётся в следующий счёт)' : k === 0 ? 'К оплате (всё оплачено)' : 'К оплате';
+function textOf(d) {
+  const H = '━━━━━━━━━━━━━━━━━━', T = '──────────────────', b = d.bal || balOf(d), L_ = ['Счёт за коммунальные услуги', d.title + ' (' + fmtDate(d.from) + ' – ' + fmtDate(d.to) + ')', d.address + (d.tenant ? ' · ' + d.tenant : ''), H];
+  L_.push(prevLabel(b.prev) + ': ' + money(Math.abs(b.prev)), 'Начислено за ' + d.title.toLowerCase() + ': ' + money(b.charged), 'Оплачено' + (b.pays.length ? ' (' + b.pays.map(p => fmtDate(p.date)).join(', ') + ')' : '') + ': ' + money(b.paid), '💰 ' + L(dueLabel(b.due)).toUpperCase() + ': ' + money(Math.abs(b.due)), H, 'Расшифровка начислений:');
+  d.items.forEach((it, i) => {
+    if (i) L_.push(T);
+    L_.push(ICON(it.name) + ' ' + it.name + ' — ' + money(it.amount));
+    if (it.provider) L_.push('   ' + it.provider);
+    for (const [k, v, n] of it.rows) L_.push('   ' + k + ': ' + v + (n && /^Расход|^Было|^Стало/.test(k) ? '  (' + n + ')' : ''));
+  });
+  if (d.adj.length) { L_.push(T); for (const a of d.adj) L_.push(a.label + ': ' + (a.amount > 0 ? '+' : '') + money(a.amount) + '  (исправление уже выставленного месяца)'); }
+  L_.push(H, 'Начислено всего: ' + money(d.total));
+  return L(L_.join('\n'));
+}
+function issueNow() { const m = clone(S.months.find(x => x.id === S.aptId + '_' + S.ym)); if (m.issued) return; const data = clone(S.sendDoc); delete data.bal; m.issued = {total: S.sendDoc.total, at: today(), text: S.sendText, data}; save('months', m.id, m); }
+function tenantText(m, c) { return textOf(docFor(m, c)); }
+let pdfLib = null;
+const loadScript = src => new Promise((ok, no) => { const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = no; document.head.appendChild(e); });
+async function makePdf(d) {
+  if (!pdfLib) { await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js'); await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js'); pdfLib = window.pdfMake; }
+  const b = d.bal || balOf(d), mon = d.title.toLowerCase();
+  const C = {ink: '#16202b', mute: '#6b7785', line: '#e3e7ec', soft: '#f4f6f9', acc: '#1d5fd1', accSoft: '#e8f0fd', ok: '#1f8a4c', bad: '#c0392b'};
+  const TONE = n => { n = n.toLowerCase(); return /домоф/.test(n) ? '#3aa8a0' : /газ/.test(n) ? '#e8833a' : /вод/.test(n) ? '#2f8fd8' : /елект|элект|світ|свет/.test(n) ? '#e0b021' : /осбб|будин|дом/.test(n) ? '#7a8794' : /інтер|интер/.test(n) ? '#8b5cf6' : /сміт|мусор/.test(n) ? '#4d9a5b' : '#9aa5b1'; };
+  const box = (content, fill, pad = 10) => ({table: {widths: ['*'], body: [[content]]}, layout: {fillColor: () => fill, hLineWidth: () => 0, vLineWidth: () => 0, paddingLeft: () => pad, paddingRight: () => pad, paddingTop: () => pad - 2, paddingBottom: () => pad - 2}});
+  const sec = (n, t) => ({columns: [{width: 22, table: {widths: [14], body: [[{text: String(n), color: '#fff', bold: true, fontSize: 9, alignment: 'center'}]]}, layout: {fillColor: () => C.ink, hLineWidth: () => 0, vLineWidth: () => 0, paddingTop: () => 1, paddingBottom: () => 1, paddingLeft: () => 0, paddingRight: () => 0}}, {text: t, fontSize: 13, bold: true, color: C.ink}], margin: [0, 18, 0, 8]});
+  const dueTxt = b.due > 0 ? 'К оплате' : b.due < 0 ? 'Переплата' : 'Оплачено';
+  // шапка
+  const head = {table: {widths: ['*', 'auto'], body: [[
+    {stack: [{text: 'СЧЁТ ЗА КОММУНАЛЬНЫЕ УСЛУГИ', fontSize: 9, bold: true, color: '#9fb3c8', characterSpacing: 1}, {text: d.title, fontSize: 24, bold: true, color: '#fff', margin: [0, 2, 0, 0]}, {text: 'период ' + fmtDate(d.from) + ' – ' + fmtDate(d.to), fontSize: 9, color: '#c9d4df', margin: [0, 2, 0, 0]}]},
+    {stack: [{text: L(dueTxt).toUpperCase(), fontSize: 9, bold: true, color: '#9fb3c8', alignment: 'right', characterSpacing: 1}, {text: money(Math.abs(b.due)), fontSize: 22, bold: true, color: '#fff', alignment: 'right', margin: [0, 4, 0, 0]}, {text: b.due > 0 ? 'с учётом прошлых месяцев' : b.due < 0 ? 'зачтётся в следующий счёт' : 'спасибо!', fontSize: 8, color: '#c9d4df', alignment: 'right'}]},
+  ]]}, layout: {fillColor: () => C.ink, hLineWidth: () => 0, vLineWidth: () => 0, paddingLeft: () => 18, paddingRight: () => 18, paddingTop: () => 16, paddingBottom: () => 16}};
+  const info = {columns: [['Адрес', d.address], ['Жилец', d.tenant || '—'], ['Дата счёта', fmtDate(d.at)]].map(([k, v], i) => ({width: i === 0 ? '*' : 'auto', stack: [{text: k, fontSize: 8, color: C.mute}, {text: v, fontSize: 10, color: C.ink}]})), columnGap: 24, margin: [2, 12, 0, 0]};
+  // сводка: 4 плитки
+  const tile = (k, v, n, hot) => ({stack: [{text: k, fontSize: 8, color: hot ? '#dbe7fb' : C.mute}, {text: v, fontSize: 13, bold: true, color: hot ? '#fff' : C.ink, margin: [0, 3, 0, 2]}, {text: n, fontSize: 7, color: hot ? '#dbe7fb' : C.mute}], fillColor: hot ? C.acc : C.soft});
+  const tiles = {table: {widths: ['*', '*', '*', '*'], body: [[
+    tile(b.prev < 0 ? 'Переплата раньше' : 'Долг на начало', (b.prev < 0 ? '−' : '') + money(Math.abs(b.prev)), b.prev > 0 ? 'не оплачено за прошлые месяцы' : b.prev < 0 ? 'уменьшает сумму к оплате' : 'прошлые месяцы оплачены'),
+    tile('Начислено', '+' + money(b.charged), 'за ' + mon),
+    tile('Оплачено', '−' + money(b.paid), b.pays.length ? b.pays.map(p => fmtDate(p.date)).join(', ') : 'оплат пока нет'),
+    tile(dueTxt, money(Math.abs(b.due)), b.due > 0 ? 'долг + начислено − оплачено' : b.due < 0 ? 'перейдёт в следующий счёт' : 'всё оплачено', true),
+  ]]}, layout: {hLineWidth: () => 0, vLineWidth: (i, n) => i > 0 && i < 4 ? 6 : 0, vLineColor: () => '#fff', paddingLeft: () => 10, paddingRight: () => 8, paddingTop: () => 9, paddingBottom: () => 9}};
+  // как читать
+  const legend = box({table: {widths: [62, '*'], body: [['Было', 'показание счётчика на начало месяца — то же, что «стало» в прошлом счёте'], ['Стало', 'показание на конец месяца и дата, когда оно снято'], ['Расход', 'стало − было: сколько израсходовано за месяц'], ['Цена', 'цена поставщика за единицу (м³, кВт·ч, м²); сумма = количество × цена'], ['Абонплата', 'постоянная плата поставщика, от расхода не зависит']].map(([k, v]) => [{text: k, fontSize: 8, bold: true, color: C.ink}, {text: v, fontSize: 8, color: '#3d4853'}])}, layout: {defaultBorder: false, paddingTop: () => 2, paddingBottom: () => 2, paddingLeft: () => 0}}, C.soft);
+  // услуги: каждая — блок с цветной меткой слева
+  const svcBlock = it => ({table: {widths: [4, '*'], dontBreakRows: true, body: [[{text: '', fillColor: TONE(it.name)}, {stack: [
+    {columns: [{stack: [{text: it.name, bold: true, fontSize: 12, color: C.ink}, ...(it.provider ? [{text: it.provider, fontSize: 8, color: C.mute, margin: [0, 1, 0, 0]}] : [])]}, {text: money(it.amount), bold: true, fontSize: 12, alignment: 'right', width: 'auto', color: C.ink}]},
+    {table: {widths: [92, 'auto', '*'], body: it.rows.map(([k, v, n]) => [{text: k, fontSize: 9, color: '#3d4853'}, {text: v, fontSize: 9, bold: /Расход|=/.test(k + v), alignment: 'right', color: C.ink, noWrap: true}, {text: n || '', fontSize: 7.5, color: C.mute}])}, layout: {hLineWidth: (i, n) => i === 0 || i === n.table.body.length ? 0 : 0.5, hLineColor: () => C.line, vLineWidth: () => 0, paddingLeft: i => i === 0 ? 0 : 6, paddingRight: () => 4, paddingTop: () => 3, paddingBottom: () => 3}, margin: [0, 6, 0, 0]},
+  ]}]]}, layout: {hLineWidth: () => 0, vLineWidth: () => 0, paddingLeft: i => i === 0 ? 0 : 12, paddingRight: () => 0, paddingTop: () => 6, paddingBottom: () => 6}, margin: [0, 0, 0, 10], unbreakable: true});
+  const adj = d.adj.map(a => box({columns: [{stack: [{text: a.label, bold: true, fontSize: 10, color: C.ink}, {text: 'тот месяц уже был выставлен, поэтому исправление его суммы добавлено в этот счёт' + (a.amount < 0 ? ' — в вашу пользу' : ''), fontSize: 8, color: C.mute}]}, {text: (a.amount > 0 ? '+' : '') + money(a.amount), bold: true, alignment: 'right', width: 'auto', color: a.amount < 0 ? C.ok : C.ink}]}, C.soft));
+  const totalBar = {table: {widths: ['*', 'auto'], body: [[{text: 'Начислено за ' + mon, bold: true, fontSize: 11, color: C.ink}, {text: money(d.total), bold: true, fontSize: 13, alignment: 'right', color: C.ink}]]}, layout: {hLineWidth: i => i === 0 ? 1.5 : 0, hLineColor: () => C.ink, vLineWidth: () => 0, paddingTop: () => 8, paddingLeft: () => 0, paddingRight: () => 0}, margin: [0, 2, 0, 0]};
+  const hist = b.hist.length ? [sec(4, 'Оплаты'), {table: {widths: ['auto', '*', 'auto'], body: b.hist.map(p => [{text: fmtDate(p.date), fontSize: 9, color: C.ink}, {text: 'за ' + ymName(p.ym).toLowerCase() + (p.note ? ' · ' + p.note : ''), fontSize: 9, color: C.mute}, {text: money(p.amount), fontSize: 9, alignment: 'right', color: C.ok, bold: true}])}, layout: {hLineWidth: (i, n) => i === 0 || i === n.table.body.length ? 0 : 0.5, hLineColor: () => C.line, vLineWidth: () => 0, paddingLeft: i => i === 0 ? 0 : 8, paddingRight: () => 0, paddingTop: () => 4, paddingBottom: () => 4}}] : [];
+  const doc = {
+    pageSize: 'A4', pageMargins: [36, 36, 36, 46], defaultStyle: {font: 'Roboto', fontSize: 10, lineHeight: 1.15},
+    info: {title: L('Счёт за коммунальные услуги — ' + d.title)},
+    content: [head, info, sec(1, 'Сводка'), tiles, sec(2, 'Как читать этот счёт'), legend, sec(3, 'Расшифровка за ' + mon), ...d.items.map(svcBlock), ...(adj.length ? adj.map(x => ({...x, margin: [0, 0, 0, 8]})) : []), totalBar, ...hist,
+      {text: 'Расчёт сделан по показаниям счётчиков и ценам поставщиков. Номер лицевого счёта и цену можно сверить с квитанцией поставщика.', fontSize: 8, color: C.mute, margin: [0, 18, 0, 0]}],
+    footer: (p, n) => ({columns: [{text: L(d.address + ' · ' + d.title), fontSize: 7.5, color: '#9aa5b1'}, {text: p + ' / ' + n, fontSize: 7.5, color: '#9aa5b1', alignment: 'right', width: 'auto'}], margin: [36, 16, 36, 0]}),
+  };
+  const fix = o => { if (Array.isArray(o)) return o.forEach(fix); if (o && typeof o === 'object') { if (typeof o.text === 'string') o.text = L(o.text.replace(/₴/g, 'грн').replace(/→/g, '—')); for (const k of ['stack', 'content', 'table', 'body', 'columns']) if (o[k]) fix(o[k]); } };
+  fix(doc.content);
+  return new Promise(ok => pdfLib.createPdf(doc).getBlob(ok));
+}
+
+// ---- действия ----
+const A = {
+  clrErr() { S.err = ''; },
+  go(el) { S.view = el.dataset.v; S.err = ''; },
+  setLang(el) { const v = el.dataset.v; try { localStorage.setItem('lang', v); } catch (e) {} const a = apt(); if (S.role === 'tenant') { S.tLang = v; } else if (a && a.lang !== v) save('apts', a.id, {...clone(a), lang: v}); window.scrollTo(0, 0); },
+  pickApt(el) { S.aptId = el.dataset.id; try { localStorage.setItem('apt', S.aptId); } catch (e) {} },
+  newApt() { S.draft = {id: 'a' + uid(), name: '', address: '', area: '', residents: 1, tenant: '', order: S.apts.length + 1}; S.back = S.apts.length ? 'home' : 'empty'; S.view = 'apt'; },
+  editApt() { S.draft = clone(apt()); S.back = 'more'; S.view = 'apt'; },
+  cancelApt() { S.view = S.back || 'home'; },
+  saveApt() { const a = S.draft; if (!a.name.trim()) { S.err = 'Укажите название квартиры'; return; } a.area = Core.num(a.area); a.residents = Core.num(a.residents); S.err = ''; save('apts', a.id, a); S.aptId = a.id; S.view = 'home'; },
+  delApt() { const id = S.draft.id, a = S.apts.find(x => x.id === id); confirmSheet('Удалить квартиру «' + a.name + '» со всеми услугами, месяцами и оплатами?', 'Удалить', () => { for (const c of ['svcs', 'months', 'pays']) for (const d of S[c].filter(x => x.apt === id)) del(c, d.id); del('apts', id); S.aptId = (S.apts.find(x => x.id !== id) || {}).id || null; try { localStorage.setItem('apt', S.aptId || ''); } catch (e) {} S.view = S.aptId ? 'home' : 'empty'; render(); }); return 'noRender'; },
+  newMonth(el) { const ym = el.dataset.ym, id = S.aptId + '_' + ym; const r = {}; for (const s of aptSvcs()) if (s.kind === 'meter') r[s.id] = {date: endOfMonth(ym)}; save('months', id, {apt: S.aptId, ym, r, ov: {}, issued: null, log: [], adj: []}); S.ym = ym; S.mEdit = ym; S.view = 'month'; },
+  openMonth(el) { S.ym = el.dataset.ym; S.mEdit = null; S.editPrev = {}; S.view = 'month'; window.scrollTo(0, 0); },
+  editMonth() { const m = S.months.find(x => x.id === S.aptId + '_' + S.ym); const go = () => { const c = calc(S.ym), l = c.lines.find(x => x.amount === null) || c.lines[0]; if (l) A.editLine({dataset: {s: l.svc.id}}); }; if (m && m.issued) { confirmSheet('Этот месяц уже отправлен жильцу. Отправленный счёт не изменится: если сумма поменяется, разницу можно будет перенести перерасчётом в следующий месяц. Изменить?', 'Изменить', go); return 'noRender'; } go(); return 'noRender'; },
+  editLine(el) {
+    const sid = el.dataset.s, m = S.months.find(x => x.id === S.aptId + '_' + S.ym);
+    const go = () => { S.mEdit = {ym: S.ym, sid, snap: clone(S.months.filter(x => x.apt === S.aptId)), ok: (S.mEdit || {}).ok || !!(m && m.issued)}; S.editPrev = {}; render(); const c = document.getElementById('ed-' + sid); if (c) { c.scrollIntoView({block: 'center'}); const i = c.querySelector('input:not([readonly])'); if (i) i.focus({preventScroll: true}); } };
+    if (m && m.issued && !(S.mEdit && S.mEdit.ym === S.ym && S.mEdit.ok)) { confirmSheet('Этот месяц уже отправлен жильцу. Отправленный счёт не изменится: если сумма поменяется, разницу можно будет перенести перерасчётом в следующий месяц. Изменить?', 'Изменить', go); return 'noRender'; }
+    go(); return 'noRender';
+  },
+  saveLine() { const a = document.activeElement; if (a && a.blur) a.blur(); const sid = S.mEdit && S.mEdit.sid; S.mEdit = null; S.editPrev = {}; saveMark(); setTimeout(() => { const c = document.querySelector('[data-a="editLine"][data-s="' + sid + '"]'); if (c) c.closest('.card').scrollIntoView({block: 'center'}); }, 0); },
+  cancelLine() {
+    const a = document.activeElement; if (a && a.blur) a.blur();
+    const ed = S.mEdit; S.mEdit = null; S.editPrev = {}; if (!ed) return;
+    const was = {}; for (const x of ed.snap) was[x.id] = x;
+    for (const cur of S.months.filter(x => x.apt === S.aptId)) { const old = was[cur.id]; if (old && JSON.stringify(old) !== JSON.stringify(cur)) { const {id, ...rest} = old; save('months', id, rest); } }
+    const el = $('#saved'); if (el) { el.textContent = L('Изменения отменены'); el.hidden = false; clearTimeout(S.sT); S.sT = setTimeout(() => { el.hidden = true; }, 2500); }
+  },
+  doneMonth() { const a = document.activeElement; if (a && a.blur) a.blur(); S.mEdit = null; S.editPrev = {}; S.pending = S.pending || 0; saveMark(); window.scrollTo(0, 0); },
+  lockPrev(el) { delete (S.editPrev || {})[S.ym + ':' + el.dataset.s]; },
+  clrOv(el) { const m = clone(S.months.find(x => x.id === S.aptId + '_' + S.ym)); m.ov = m.ov || {}; delete m.ov[el.dataset.s]; save('months', m.id, m); },
+  delMonth() { confirmSheet('Удалить ' + ymName(S.ym).toLowerCase() + ' со всеми показаниями?', 'Удалить', () => { del('months', S.aptId + '_' + S.ym); for (const p of S.pays.filter(p => p.apt === S.aptId && p.ym === S.ym)) del('pays', p.id); S.view = 'home'; }); },
+  editPrev(el) { S.editPrev = {...(S.editPrev || {}), [S.ym + ':' + el.dataset.s]: true}; render(); const i = document.getElementById('pv-' + el.dataset.s); if (i) { i.focus(); i.select(); } return 'noRender'; },
+  replMeter(el) { const m = clone(S.months.find(x => x.id === S.aptId + '_' + S.ym)); m.r = m.r || {}; m.r[el.dataset.s] = {...(m.r[el.dataset.s] || {}), oldEnd: '', start: ''}; upsertLocal('months', m); },
+  unRepl(el) { const m = clone(S.months.find(x => x.id === S.aptId + '_' + S.ym)); const rr = m.r[el.dataset.s]; delete rr.oldEnd; delete rr.start; save('months', m.id, m); },
+  moveFix() {
+    const m = clone(S.months.find(x => x.id === S.aptId + '_' + S.ym)), d = diffOf(m); if (!d) return;
+    let t = aptMonths().filter(x => x.ym > m.ym && !x.issued).sort((a, b) => a.ym < b.ym ? -1 : 1)[0];
+    if (!t) { let ym = Core.nextYm(aptMonths()[0].ym); const r = {}; for (const s of aptSvcs()) if (s.kind === 'meter') r[s.id] = {date: endOfMonth(ym)}; t = {id: S.aptId + '_' + ym, apt: S.aptId, ym, r, ov: {}, issued: null, log: [], adj: []}; }
+    t = clone(t); t.adj = [...(t.adj || []), {label: 'Перерасчёт за ' + ymName(m.ym).toLowerCase(), amount: d, from: m.ym}];
+    m.moved = [...(m.moved || []), {to: t.ym, amount: d, at: today()}];
+    save('months', t.id, t); save('months', m.id, m);
+  },
+  delAdj(el) { const m = clone(S.months.find(x => x.id === S.aptId + '_' + S.ym)); const a = m.adj.splice(+el.dataset.i, 1)[0]; save('months', m.id, m); const src = S.months.find(x => x.id === S.aptId + '_' + a.from); if (src) { const c2 = clone(src); const i = (c2.moved || []).findIndex(x => x.to === m.ym && x.amount === a.amount); if (i >= 0) { c2.moved.splice(i, 1); save('months', c2.id, c2); } } },
+  send() { const m = S.months.find(x => x.id === S.aptId + '_' + S.ym), c = calc(m.ym); if (m.issued) { S.sendDoc = docFor(m, c); S.sendText = textOf(S.sendDoc); sheet('<p class="b" style="font-size:18px">Расчёт отправлен ' + fmtDate(m.issued.at) + '</p><textarea id="sendTxt" readonly>' + esc(S.sendText) + '</textarea><div class="note">Суммы — как в отправленном счёте; долг и оплаты — на сегодня.</div><div class="row" style="gap:8px"><button class="btn" data-a="closeSheet">Закрыть</button><button class="btn" data-a="pdf">PDF</button><button class="btn p" data-a="copySend">Скопировать</button></div>'); return 'noRender'; } S.sendDoc = docFor(m, c); S.sendText = textOf(S.sendDoc); sheet('<p class="b" style="font-size:18px">Отправить расчёт</p>' + (c.missing ? '<div class="banner p-wa">Не заполнено строк: ' + c.missing + '. Они не вошли в итог.</div>' : '') + '<textarea id="sendTxt" readonly>' + esc(S.sendText) + '</textarea><div class="note">Скопируйте и отправьте в Viber или Telegram. Месяц будет отмечен «выставлен» на сумму ' + money(c.total) + '.</div><div class="row" style="gap:8px"><button class="btn" data-a="closeSheet">Закрыть</button><button class="btn" data-a="pdf">PDF</button><button class="btn p" data-a="copySend">Скопировать</button></div><div class="note">«Скопировать» или «PDF» — и месяц станет выставленным.</div>'); return 'noRender'; },
+  async copySend() { const m = clone(S.months.find(x => x.id === S.aptId + '_' + S.ym)), c = calc(m.ym); let ok = false; try { await navigator.clipboard.writeText(S.sendText); ok = true; } catch (e) { const t = $('#sendTxt'); t.focus(); t.select(); try { ok = document.execCommand('copy'); } catch (e2) {} } issueNow(); closeSheet(); S.err = ok ? '' : 'Не удалось скопировать — выделите текст вручную.'; },
+  pay() { const m = S.months.find(x => x.id === S.aptId + '_' + S.ym), c = calc(m.ym), due = Math.max((m.issued ? m.issued.total : c.total) - paidFor(m.ym), 0); const billT = m.issued ? m.issued.total : c.total; sheet('<p class="b" style="font-size:18px">Жилец заплатил за ' + ymName(m.ym).toLowerCase() + '</p><div class="note">Счёт за месяц (все услуги): ' + money(billT) + (paidFor(m.ym) ? ' · уже оплачено ' + money(paidFor(m.ym)) : '') + '. Ниже подставлен остаток — исправьте, если заплатил другую сумму.</div><div class="grid2"><div><label class="f" for="payAmt">Сколько заплатил, ₴</label><input id="payAmt" inputmode="decimal" value="' + (due / 100).toFixed(2).replace('.', ',') + '"></div><div><label class="f" for="payDate">Дата</label><input id="payDate" type="date" value="' + today() + '"></div></div><label class="f" for="payNote" style="margin-top:8px">Комментарий</label><input id="payNote" placeholder="наличные, карта…"><div class="row" style="gap:8px;margin-top:14px"><button class="btn" data-a="closeSheet">Отмена</button><button class="btn p" data-a="savePay">Записать оплату</button></div>'); return 'noRender'; },
+  savePay() { const amt = Core.num($('#payAmt').value); if (!amt) return 'noRender'; const id = 'p' + uid(); save('pays', id, {apt: S.aptId, ym: S.ym, amount: Math.round(amt * 100), date: $('#payDate').value || today(), note: $('#payNote').value.trim()}); closeSheet(); },
+  openGrp(el) { const g = el.dataset.g; S.openGrp = S.openGrp === g ? null : g; S.openStep = null; },
+  openStep(el) { const k = el.dataset.k; S.openStep = S.openStep === k ? null : k; },
+  toggleHow(el) { S.howOpen = {...(S.howOpen || {}), [el.dataset.k]: !(S.howOpen || {})[el.dataset.k]}; },
+  toggleMonths() { S.allMonths = !S.allMonths; },
+  tick(el) { const a = S.aptId, ym = TASK_YM(), id = a + '_' + ym, doc = clone(S.todo.find(x => x.id === id) || {apt: a, ym, done: {}}), k = el.dataset.s + '_' + el.dataset.t; doc.done = doc.done || {}; if (doc.done[k]) delete doc.done[k]; else doc.done[k] = today(); save('todo', id, doc); },
+  copyVal(el) { const v = el.dataset.v, ok = () => { const m = $('#saved'); if (m) { m.textContent = L('Скопировано') + ': ' + v; m.hidden = false; clearTimeout(S.sT); S.sT = setTimeout(() => { m.hidden = true; }, 2500); } }; const fb = () => { const t = document.createElement('textarea'); t.value = v; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); let r = false; try { r = document.execCommand('copy'); } catch (e) {} t.remove(); if (r) ok(); else { S.err = 'Не удалось скопировать: ' + v; render(); } }; try { navigator.clipboard.writeText(v).then(ok, fb); } catch (e) { fb(); } return 'noRender'; },
+  delPay(el) { confirmSheet('Удалить эту оплату?', 'Удалить', () => del('pays', el.dataset.id)); return 'noRender'; },
+  async tPdf(el) { el.disabled = true; el.textContent = L('Готовлю…'); try { const d = await claude.use('downloads'); await d.save({filename: L('Коммуналка ' + S.sendDoc.title) + '.pdf', data: await makePdf(S.sendDoc)}); } catch (e) { S.err = 'PDF не сохранился' + (e && e.code ? ' (' + e.code + ')' : ''); render(); } el.disabled = false; el.textContent = L('Скачать PDF'); return 'noRender'; },
+  closeSheet() { closeSheet(); return 'noRender'; },
+  async pdf(el) {
+    el.disabled = true; el.textContent = 'Готовлю…';
+    try {
+      const blob = await makePdf(S.sendDoc), name = L('Коммуналка ' + S.sendDoc.title) + '.pdf';
+      const d = await claude.use('downloads').catch(() => null);
+      if (!d) throw {code: 'unavailable'};
+      await d.save({filename: name, data: blob}); issueNow(); closeSheet(); render();
+    } catch (e) { el.disabled = false; el.textContent = 'PDF'; if (e && e.code === 'declined') return 'noRender'; S.err = 'PDF не сохранился' + (e && e.code ? ' (' + e.code + ')' : '') + '. Попробуйте в браузере на компьютере.'; closeSheet(); render(); }
+    return 'noRender';
+  },
+  ok() { const f = S.onOk; closeSheet(); f && f(); },
+  closeSheet() { closeSheet(); return 'noRender'; },
+  openSvc(el) { S.draft = normSvc(clone(S.svcs.find(s => s.id === el.dataset.s))); if (!S.draft.periods.length) S.draft.periods.push({from: (aptMonths().slice(-1)[0] || {ym: thisYm()}).ym, provider: '', account: '', parts: S.draft.kind === 'bill' ? [] : [{label: '', basis: S.draft.kind === 'meter' ? 'usage' : 'sum', rate: ''}], fee: 0}); S.perIdx = undefined; S.newProv = undefined; S.newPer = null; S.accOpen = {}; S.svcEditing = false; S.draftOrig = JSON.stringify(S.draft); S.unitCustom = S.dispCustom = false; if (S.view !== 'svc') S.back = S.view; S.view = 'svc'; window.scrollTo(0, 0); },
+  editSvc() { S.svcEditing = true; S.accOpen = {}; window.scrollTo(0, 0); },
+  openAcc(el) { S.accOpen = {...(S.accOpen || {}), [el.dataset.p]: true}; render(); const i = $('#pa' + el.dataset.p); if (i) i.focus(); return 'noRender'; },
+  setPayer(el) { S.draft.payer = el.dataset.v; },
+  pickPer(el) { S.perIdx = +el.dataset.p; S.newProv = undefined; window.scrollTo(0, 0); },
+  newSvc() { S.draft = {id: 's' + uid(), apt: S.aptId, name: '', kind: 'meter', unit: 'м³', dInt: 5, dFrac: 2, payer: 'tenant', order: aptSvcs().length + 1, periods: [{from: (aptMonths().slice(-1)[0] || {ym: thisYm()}).ym, provider: '', account: '', parts: [{label: '', basis: 'usage', rate: ''}], fee: 0}]}; S.perIdx = undefined; S.newProv = undefined; S.newPer = null; S.accOpen = {}; S.svcEditing = true; S.draftOrig = null; S.back = 'svcs'; S.view = 'svc'; },
+  cancelSvc() {
+    const isNew = !S.svcs.some(x => x.id === S.draft.id), leave = () => { if (isNew || !S.svcEditing) { S.view = S.back || 'svcs'; return; } S.draft = normSvc(clone(S.svcs.find(x => x.id === S.draft.id))); S.svcEditing = false; S.newPer = null; S.perIdx = undefined; S.accOpen = {}; };
+    if (S.svcEditing && S.draftOrig !== null && JSON.stringify(S.draft) !== S.draftOrig) { confirmSheet('Выйти без сохранения? Изменения пропадут.', 'Выйти', () => { leave(); render(); }); return 'noRender'; }
+    if (S.svcEditing && isNew && (S.draft.name || '').trim()) { confirmSheet('Не сохранять новую услугу?', 'Не сохранять', () => { leave(); render(); }); return 'noRender'; }
+    leave();
+  },
+  addPer() { const sorted = [...(S.draft.periods || [])].sort((a, b) => a.from < b.from ? 1 : -1); let ym = thisYm(); if (sorted[0] && sorted[0].from >= ym) ym = Core.nextYm(sorted[0].from);
+    sheet('<p class="b" style="font-size:18px">Цена или поставщик поменялись</p><div class="note">Укажите месяц, с которого действует новая цена (или новый поставщик). Затем откроется форма: впишете новые цифры и нажмёте «Сохранить».<br><br>Ничего не сбрасывается: прежняя цена останется в «Истории», и месяцы до указанного будут считаться по ней.</div><label class="f" for="npFrom">С какого месяца</label><input id="npFrom" type="month" value="' + ym + '"><div class="row" style="gap:8px;margin-top:14px"><button class="btn" data-a="closeSheet">Отмена</button><button class="btn p" data-a="addPerGo">Дальше</button></div>'); return 'noRender'; },
+  addPerGo() { const ym = ($('#npFrom') || {}).value; if (!ym) return 'noRender'; if ((S.draft.periods || []).some(p => p.from === ym)) { $('#sheetIn').insertAdjacentHTML('beforeend', '<div class="msg e">С этого месяца цена уже есть — откройте её в «Истории».</div>'); return 'noRender'; } closeSheet(); A.addPerOld(ym); },
+  addPerOld(ymIn) { const sorted = [...(S.draft.periods || [])].sort((a, b) => a.from < b.from ? 1 : -1), base = sorted.find(p => p.from < ymIn) || sorted[0], last = clone(base || {provider: '', account: '', parts: [], fee: 0}); last.from = ymIn; if (!S.svcEditing) { S.svcEditing = true; S.draftOrig = JSON.stringify(S.draft); } S.draft.periods = [...(S.draft.periods || []), last]; S.perIdx = S.draft.periods.length - 1; S.newPer = {i: S.perIdx}; S.newProv = undefined; S.accOpen = {}; window.scrollTo(0, 0); },
+  delPer(el) { S.draft.periods.splice(+el.dataset.p, 1); S.perIdx = undefined; S.newPer = null; },
+  addPart(el) { S.draft.periods[+el.dataset.p].parts.push({label: '', basis: S.draft.kind === 'meter' ? 'usage' : 'sum', rate: ''}); },
+  delPart(el) { S.draft.periods[+el.dataset.p].parts.splice(+el.dataset.j, 1); },
+  saveSvc() {
+    const s = S.draft; if (!s.name.trim()) { S.err = 'Укажите название услуги'; return; }
+    const froms = s.periods.map(p => p.from); if (froms.some(f => !f) || new Set(froms).size !== froms.length) { S.err = 'У каждого периода нужен свой месяц начала'; return; }
+    for (const p of s.periods) { p.fee = 0; if (p.provider === '__new') p.provider = ''; p.parts = (s.kind === 'bill' ? [] : p.parts).filter(x => x.label || Core.num(x.rate) !== null).map(x => ({label: x.label || '', basis: x.basis, rate: Core.num(x.rate), ...(x.basis === 'qty' ? {qty: Core.num(x.qty)} : {})})); if (s.kind !== 'bill' && p.parts.some(x => x.rate === null)) { S.err = 'Укажите цену в каждой строке тарифа'; return; } if (s.kind !== 'bill' && p.parts.some(x => x.basis === 'qty' && x.qty === null)) { S.err = 'Укажите количество'; return; } }
+    const pairs = t => (t || '').split('\n').map(x => x.split('|')).filter(x => x.length >= 2 && x[0].trim()).map(x => [x[0].trim(), x.slice(1).join('|').trim()]);
+    if (s.linksTxt !== undefined) { const ls = pairs(s.linksTxt); const bad = ls.find(x => !safeUrl(x[1])); if (bad) { S.err = 'Ссылка должна начинаться с https:// — «' + bad[0] + '»'; return; } const ol = s.links || [], uk = UKM(); s.links = ls.map(([label, url]) => { const o = ol.find(x => x.url === url) || {}; return uk ? {label: o.label || label, label_uk: label, url} : (o.label_uk ? {label, label_uk: o.label_uk, url} : {label, url}); }); delete s.linksTxt; }
+    for (const t of ['send', 'pay']) if (s[t]) { for (const k in s[t]) s[t][k] = String(s[t][k] || '').trim(); if (s[t].url && !safeUrl(s[t].url)) { S.err = 'Ссылка должна начинаться с https:// — «' + STEP_T[t][1] + '»'; return; } if (!Object.values(s[t]).some(Boolean)) delete s[t]; }
+    if (s.infoTxt !== undefined) { const oi = s.info || [], uk = UKM(); s.info = pairs(s.infoTxt).map(([k, v], i) => { const o = oi[i] || {}; return uk ? {k: o.k || k, v: o.v || v, k_uk: k, v_uk: v} : (o.k_uk ? {k, v, k_uk: o.k_uk, v_uk: o.v_uk} : {k, v}); }); delete s.infoTxt; }
+    s.order = Core.num(s.order) || 0; s.dInt = Core.num(s.dInt); s.dFrac = Core.num(s.dFrac); delete s.unitSel; delete s.disp;
+    const before = aptMonths().filter(m => diffOf(m) !== 0).length;
+    const old = S.svcs.find(x => x.id === s.id); upsertLocal('svcs', s);
+    const after = aptMonths().filter(m => diffOf(m) !== 0).map(m => ymName(m.ym).toLowerCase());
+    if (old) upsertLocal('svcs', old); else S.svcs = S.svcs.filter(x => x.id !== s.id);
+    const go = () => { S.err = ''; save('svcs', s.id, s); S.draft = normSvc(clone(s)); S.draftOrig = JSON.stringify(S.draft); S.svcEditing = false; S.newPer = null; S.perIdx = undefined; S.accOpen = {}; S.view = 'svc'; window.scrollTo(0, 0); render(); };
+    if (after.length > before) { confirmSheet('Изменение затронет уже выставленные месяцы: ' + after.join(', ') + '. Их суммы не изменятся, разницу можно будет перенести перерасчётом. Сохранить?', 'Сохранить', go); return 'noRender'; }
+    go(); return 'noRender';
+  },
+  delSvc() { confirmSheet('Удалить услугу «' + S.draft.name + '»? Она пропадёт и из прошлых месяцев. Чтобы просто перестать начислять — отметьте «отключена».', 'Удалить', () => { del('svcs', S.draft.id); S.view = 'svcs'; }); return 'noRender'; },
+  async backup() {
+    const data = {app: 'kommunalka', v: 1, at: new Date().toISOString(), apts: S.apts, svcs: S.svcs, months: S.months, pays: S.pays, todo: S.todo};
+    sheet('<p class="b" style="font-size:18px">Резервная копия</p><div class="note">Все квартиры, услуги, тарифы, месяцы и оплаты одним файлом. Храните в iCloud или Google Диске.</div><div class="row" style="gap:8px;margin-top:10px"><button class="btn p" data-a="dl">Скачать копию</button></div><p class="m" style="margin-top:18px">Восстановить из файла (добавит и перезапишет записи с теми же id):</p><input type="file" id="restore" accept="application/json,.json"><div class="row" style="margin-top:14px"><button class="btn" data-a="closeSheet">Закрыть</button></div>');
+    S.backupData = data; return 'noRender';
+  },
+  async dl() {
+    const txt = JSON.stringify(S.backupData, null, 1), name = 'kommunalka-' + today() + '.json';
+    const d = await claude.use('downloads').catch(() => null);
+    if (d) { try { await d.save({filename: name, data: txt}); closeSheet(); return 'noRender'; } catch (e) {} }
+    $('#sheetIn').insertAdjacentHTML('beforeend', '<p class="m">Скачать не получилось. Скопируйте текст:</p><textarea readonly>' + esc(txt) + '</textarea>');
+    return 'noRender';
+  },
+};
+
+document.addEventListener('click', async e => {
+  const el = e.target.closest('[data-a]'); if (!el) { if (e.target.id === 'sheet') closeSheet(); return; }
+  const f = A[el.dataset.a]; if (!f) return; e.preventDefault();
+  const r = await f(el); if (r !== 'noRender') { render(); }
+});
+
+// «Сохранить»/«Отменить» при открытой клавиатуре: не даём полю потерять фокус до нажатия, иначе перерисовка съест кнопку
+document.addEventListener('mousedown', e => { const b = e.target.closest('[data-a="cancelLine"],[data-a="saveLine"]'); if (b) e.preventDefault(); });
+// ввод в месяце: сохраняем по выходу из поля / Enter
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (S.view === 'svc' && t.dataset && ['rate', 'qty', 'from'].includes(t.dataset.k)) { const y = scrollY; render(); scrollTo(0, y); return; }
+  if (t.id === 'restore' && t.files[0]) { t.files[0].text().then(txt => { let d; try { d = JSON.parse(txt); } catch (x) { S.err = 'Файл не читается'; closeSheet(); render(); return; } if (d.app !== 'kommunalka') { S.err = 'Это не копия Коммуналки'; closeSheet(); render(); return; } for (const c of ['apts', 'svcs', 'months', 'pays', 'todo']) for (const doc of d[c] || []) save(c, doc.id, doc); if (!apt() && S.apts.length) { S.aptId = S.apts[0].id; try { localStorage.setItem('apt', S.aptId); } catch (x) {} S.view = 'home'; } closeSheet(); render(); }); return; }
+  if (t.dataset.f && S.view === 'month') {
+    const m = clone(S.months.find(x => x.id === S.aptId + '_' + S.ym)), sid = t.dataset.s, v = t.value.trim();
+    if (t.dataset.ro) return;
+    if (t.dataset.f === 'prevCur') { const src = clone(S.months.find(x => x.id === S.aptId + '_' + t.dataset.src)), n = Core.num(v); if (!src || n === null) { S.err = 'Не число: ' + v; render(); return; } src.r = src.r || {}; src.r[sid] = {...(src.r[sid] || {}), cur: n}; save('months', src.id, src); if (src.issued) S.err = ymName(src.ym) + ' уже выставлен — откройте его и перенесите разницу перерасчётом.'; delete S.editPrev[S.ym + ':' + sid]; const y = scrollY; render(); scrollTo(0, y); return; }
+    if (t.dataset.f === 'ov') { m.ov = m.ov || {}; if (v === '') delete m.ov[sid]; else m.ov[sid] = Core.num(v); }
+    else { m.r = m.r || {}; const rr = {...(m.r[sid] || {})}; if (v === '') { if (t.dataset.f === 'start') delete rr.start; else delete rr.cur; } else { const n = Core.num(v); if (n === null) { S.err = 'Не число: ' + v; render(); return; } const sv = S.svcs.find(x => x.id === sid) || {}, di = Core.num(sv.dInt), df = Core.num(sv.dFrac), parts = v.replace(/\s/g, '').split(/[.,]/); if ((di !== null && parts[0].replace(/^-/, '').length > di) || (df !== null && (parts[1] || '').length > df)) { S.err = sv.name + ': у счётчика ' + di + ' цифр до запятой и ' + df + ' после. Проверьте «' + v + '».'; render(); return; } rr[t.dataset.f] = n; } if (!rr.date) rr.date = endOfMonth(S.ym); m.r[sid] = rr; }
+    const later = aptMonths().filter(x => x.ym > S.ym && x.issued).map(x => x.ym);
+    const beforeT = later.map(ym => calc(ym).total);
+    save('months', m.id, m);
+    const changed = later.filter((ym, i) => calc(ym).total !== beforeT[i]);
+    if (changed.length) S.err = 'Это показание поменяло «было» в уже выставленном месяце: ' + changed.map(ym => ymName(ym).toLowerCase()).join(', ') + '. Откройте его и перенесите разницу перерасчётом.';
+    const y = window.scrollY; render(); window.scrollTo(0, y);
+  }
+});
+// показания счётчика: цифры подряд, как на табло; запятая встаёт сама
+const METER_F = ['cur', 'start', 'oldEnd', 'prevCur'];
+const maskMeter = (raw, sv) => { const di = Core.num(sv.dInt), df = Core.num(sv.dFrac) || 0; if (di === null) return null; const d = raw.replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(-(di + df)); if (!d) return ''; const p = d.padStart(di + df, '0'); return p.slice(0, di) + (df ? ',' + p.slice(di) : ''); };
+document.addEventListener('focusin', e => { const t = e.target; if (t.dataset && METER_F.includes(t.dataset.f) && !t.readOnly) setTimeout(() => t.select(), 0); });
+document.addEventListener('input', e => {
+  { const t = e.target; if (t.dataset && METER_F.includes(t.dataset.f)) { const sv = S.svcs.find(x => x.id === t.dataset.s); const v = sv && maskMeter(t.value, sv); if (v !== null && v !== undefined) t.value = v; return; } }
+  const t = e.target, d = S.draft; if (!d) return;
+  if (t.dataset.d === 'unitSel') { if (t.value === '__c') { S.unitCustom = true; } else { S.unitCustom = false; d.unit = t.value; } }
+  else if (t.dataset.d === 'disp') { if (t.value === '__c') S.dispCustom = true; else { S.dispCustom = false; const [x, y] = t.value.split(',').map(Number); d.dInt = x; d.dFrac = y; } }
+  else if (t.dataset.d === 'kind') { d.kind = t.value; for (const p of d.periods || []) { p.parts = (p.parts || []).map(x => ({...x, basis: BASES(d.kind).some(([v]) => v === x.basis) ? x.basis : BASES(d.kind)[0][0]})); if (d.kind !== 'bill' && !p.parts.length) p.parts.push({label: '', basis: BASES(d.kind)[0][0], rate: ''}); } }
+  else if (t.dataset.d) { const [k1, k2] = t.dataset.d.split('.'), v = t.type === 'checkbox' ? t.checked : t.value; if (k2) { d[k1] = {...(d[k1] || {}), [k2]: v}; } else d[k1] = v; }
+  else if (t.dataset.p !== undefined) { const p = d.periods[+t.dataset.p]; if (t.dataset.k === 'provider' && t.value === '__new') { S.newProv = +t.dataset.p; p.provider = ''; } else if (t.dataset.j !== undefined) p.parts[+t.dataset.j][t.dataset.k] = t.value; else p[t.dataset.k] = t.value; }
+  if (t.dataset.rr || (t.dataset.k && t.dataset.k !== 'label' && t.dataset.k !== 'account' && t.dataset.k !== 'provider' && t.tagName === 'INPUT' && false)) { const y = scrollY, id = document.activeElement && document.activeElement.id; render(); scrollTo(0, y); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.f) e.target.blur(); if (e.key === 'Escape' && !$('#sheet').hidden) closeSheet(); });
+
+// ---- та же программа в Google Apps Script: данные в Google-таблице, файлы — на Google Диске ----
+// Внутри Google (старые ссылки …/exec) — через google.script.run. На отдельном сайте (GitHub Pages) — запросами к API
+// без cookies Google: так страница не зависит от того, в какой аккаунт Google вошёл человек.
+const GAS_API = 'https://script.google.com/macros/s/AKfycbxuD1ZGtPnUk3rZ_AXHHy1e_cL2M4_nWmJBVJXERjAFCYeVtUCOMRQ-_RC19tkjtRej/exec';
+const IN_GAS = !!(window.google && google.script && google.script.run);
+if (!window.claude) window.__gas = true;
+if (!window.claude) window.claude = (() => {
+  const run = IN_GAS
+    ? (fn, ...a) => new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(e => rej({code: String(e && e.message || e)}))[fn](...a))
+    : async (fn, ...a) => {
+        let r, j = null;
+        try { r = await fetch(GAS_API, {method: 'POST', credentials: 'omit', redirect: 'follow', body: JSON.stringify({fn: fn, args: a})}); } catch (e) { throw {code: 'нет связи с сервером'}; }
+        try { j = await r.json(); } catch (e) {}
+        if (!j) throw {code: 'сервер ответил ' + r.status};
+        if (!j.ok) throw {code: j.error || 'ошибка'};
+        return j.result;
+      };
+  const keyP = IN_GAS
+    ? new Promise(r => google.script.url.getLocation(l => r(((l && l.parameter) || {}).k || '')))
+    : Promise.resolve(new URLSearchParams(location.search).get('k') || '');
+  const subs = {}, errs = []; let pending = 0, tm = null;
+  async function pull() {
+    if (pending) return;
+    try { const r = await run('api_load', await keyP); S.role = r.role; for (const c in subs) { const docs = (r.data[c] || []).map(x => ({id: x.id, data: () => x})); subs[c].forEach(cb => cb({docs, metadata: {fromCache: false}})); } }
+    catch (e) { errs.forEach(f => f(e)); }
+  }
+  setInterval(pull, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
+  const write = async (fn, ...a) => { pending++; try { return await run(fn, await keyP, ...a); } finally { pending--; } };
+  const db = {collection: n => ({
+    onSnapshot(cb, err) { (subs[n] = subs[n] || []).push(cb); if (err) errs.push(err); clearTimeout(tm); tm = setTimeout(pull, 0); return () => {}; },
+    doc: id => ({set: x => write('api_set', n, id, JSON.stringify(x)), delete: () => write('api_del', n, id)})})};
+  const downloads = {save: async ({filename, data}) => {
+    const blob = data instanceof Blob ? data : new Blob([data], {type: 'application/json'});
+    const b64 = await new Promise((res, rej) => { const f = new FileReader(); f.onload = () => res(String(f.result).split(',')[1]); f.onerror = rej; f.readAsDataURL(blob); });
+    const url = await run('api_file', await keyP, filename, b64, blob.type || 'application/octet-stream');
+    if (!safeUrl(url)) throw {code: 'drive'};
+    setTimeout(() => { sheet('<p class="b" style="font-size:18px">Файл готов</p><div class="note">' + esc(filename) + ' — сохранён в Google Диск. Откройте, чтобы скачать или переслать.</div><a class="btn p" style="display:block;text-align:center;text-decoration:none;margin-top:10px" href="' + esc(url) + '" target="_blank" rel="noopener">Открыть файл ' + IC.ext + '</a><button class="btn" style="width:100%;margin-top:8px" data-a="closeSheet">Закрыть</button>'); }, 80);
+  }};
+  return {use: async k => k === 'db' ? db : k === 'downloads' ? downloads : null};
+})();
+
+// ---- жилец: только его счета ----
+function tenantHome(h) {
+  const a = apt(), bal = Core.balance(a.id, S.months, S.pays), ms = aptMonths().filter(m => m.issued), last = ms[0], d = last ? docFor(last, calc(last.ym)) : null;
+  h += '<div class="row" style="align-items:flex-start;margin-bottom:4px"><div style="min-width:0"><h1 style="margin:0">Коммуналка</h1><div class="sub" style="margin:2px 0 0">' + esc(a.address || a.name) + '</div></div>' + langSw() + '</div>';
+  h += '<div class="dash">';
+  h += '<div class="card tile w ' + (bal.debt > 0 ? 't-bad' : 't-ok') + '"><div class="lbl">' + (bal.debt > 0 ? 'К оплате' : bal.debt < 0 ? 'Переплата (аванс)' : 'Всё оплачено') + '</div><div class="big amt">' + money(Math.abs(bal.debt)) + '</div><div class="m">выставлено ' + money(bal.billed) + ' · оплачено ' + money(bal.paid) + '</div></div>';
+  if (last) h += '<button class="card tile w tap" style="text-align:left" data-a="openMonth" data-ym="' + last.ym + '"><div class="lbl">Счёт за ' + ymName(last.ym).toLowerCase() + '</div><div class="big amt">' + money(last.issued.total) + '</div>' + itemsBar(d.items) + '</button>';
+  h += '</div>';
+  const met = d ? d.items.filter(it => (it.rows || []).some(r => r[0] === 'Стало')) : [];
+  const rd = met.length ? '<h2>Показания за ' + ymName(last.ym).toLowerCase() + '</h2><div class="card" style="padding-top:2px;padding-bottom:2px">' + met.map(it => '<div class="rdrow"><div class="row"><span class="b">' + dot({name: it.name}) + esc(it.name) + '</span><span class="amt">' + money(it.amount) + '</span></div>' + readings(it) + '</div>').join('') + '</div>' : '';
+  const list = '<h2>Счета</h2>' + (ms.length ? ms.map(m => { const [st, cl] = statusOf(m); return '<button class="card tap row" data-a="openMonth" data-ym="' + m.ym + '"><span><span class="b">' + ymName(m.ym) + '</span><br><span class="m">от ' + fmtDate(m.issued.at) + '</span></span><span style="text-align:right"><span class="amt">' + money(m.issued.total) + '</span><br><span class="pill ' + cl + '">' + st + '</span></span></button>'; }).join('') : '<div class="note">Счетов пока нет.</div>');
+  h += rd ? '<div class="cols"><div>' + rd + '</div><div>' + list + '</div></div>' : list;
+  return {h, bar: ''};
+}
+const langSw = () => '<div class="seg" role="group" aria-label="Язык"><button class="' + (lang() !== 'uk' ? 'on' : '') + '" data-a="setLang" data-v="ru">RU</button><button class="' + (lang() === 'uk' ? 'on' : '') + '" data-a="setLang" data-v="uk">UA</button></div>';
+const rowOf = (it, k) => ((it.rows || []).find(r => r[0] === k) || [])[1];
+const readings = it => '<div class="rd">' + ['Было', 'Стало', 'Расход'].map(k => { const v = String(rowOf(it, k) || '—'), i = v.indexOf(' '); return '<div><span class="m">' + k + '</span><span class="n">' + esc(i > 0 ? v.slice(0, i) : v) + '</span>' + (i > 0 ? ' <span class="u">' + esc(v.slice(i + 1)) + '</span>' : '') + '</div>'; }).join('') + '</div>';
+const itemsBar = items => mixBar(items.filter(it => it.amount > 0).map(it => ({amount: it.amount, svc: aptSvcs().find(s => s.name === it.name) || {name: it.name}})));
+function tenantMonth(h) {
+  const m = S.months.find(x => x.id === S.aptId + '_' + S.ym); if (!m) { S.view = 'home'; return tenantHome(h); }
+  const d = docFor(m, calc(m.ym)), b = d.bal, [st, cl] = statusOf(m); S.sendDoc = d;
+  h += '<div class="top" style="justify-content:space-between"><button class="back" data-a="go" data-v="home">‹ Счета</button>' + langSw() + '</div>';
+  h += '<div class="row"><h1>' + ymName(m.ym) + '</h1><span class="pill ' + cl + '">' + st + '</span></div><div class="sub">' + fmtDate(d.from) + ' – ' + fmtDate(d.to) + (m.issued ? ' · счёт от ' + fmtDate(m.issued.at) : '') + '</div>';
+  const kv = (k, v, cls) => '<div class="tkv' + (cls ? ' ' + cls : '') + '"><span>' + k + '</span><span>' + v + '</span></div>';
+  h += '<div class="mgrid sfirst"><div class="mmain"><h2>Из чего состоит счёт</h2><div class="lg">' + d.items.map(it => {
+    const meter = (it.rows || []).some(r => r[0] === 'Стало'), rest = (it.rows || []).filter(r => !['Было', 'Стало', 'Расход'].includes(r[0]));
+    return '<div class="card sc" ' + cv({name: it.name}) + '><div class="row lh"><span style="min-width:0"><span class="b">' + esc(it.name) + '</span>' + (it.provider ? '<br><span class="m">' + esc(it.provider) + '</span>' : '') + '</span><span class="amt">' + money(it.amount) + '</span></div>' + (meter ? readings(it) : '') + (rest.length ? '<div style="margin-top:8px">' + rest.map(r => kv(esc(r[0]), esc(r[1]))).join('') + '</div>' : '') + '</div>';
+  }).join('') + '</div>';
+  if (d.adj.length) h += '<h2>Исправления прошлых счетов</h2><div class="card">' + d.adj.map(x => kv(esc(x.label), (x.amount > 0 ? '+' : '') + money(x.amount))).join('') + '</div>';
+  h += '</div><aside class="mside"><h2>Счёт</h2><div class="card tile ' + (b.due > 0 ? 't-bad' : 't-ok') + '"><div class="lbl">' + (b.due > 0 ? 'К оплате' : b.due < 0 ? 'Переплата' : 'Всё оплачено') + '</div><div class="big amt">' + money(Math.abs(b.due)) + '</div>' + (b.due < 0 ? '<div class="m">зачтётся в следующий счёт</div>' : '') + '</div>';
+  h += '<div class="tot">' + kv(prevLabel(b.prev), money(Math.abs(b.prev))) + kv('Начислено за ' + d.title.toLowerCase(), money(b.charged)) + kv('Оплачено' + (b.pays.length ? ' (' + b.pays.map(p => fmtDate(p.date)).join(', ') + ')' : ''), money(b.paid)) + itemsBar(d.items) + '</div><div id="deskAct" class="dact"></div></aside></div>';
+  return {h, bar: '<button class="btn p" style="flex:1" data-a="tPdf">Скачать PDF</button>'};
+}
+
+// ---- запуск ----
+(async () => {
+  render();
+  const timer = setTimeout(() => { if (!S.ready) { S.err = 'База пока недоступна. Проверьте сеть — данные появятся сами.'; render(); } }, 10000);
+  const db = await claude.use('db').catch(() => null);
+  if (!db) { clearTimeout(timer); S.err = 'Данные доступны только владельцу после входа в Claude.'; render(); return; }
+  S.db = db; const got = {};
+  for (const c of ['apts', 'svcs', 'months', 'pays', 'todo']) {
+    db.collection(c).onSnapshot(q => {
+      S[c] = q.docs.map(d => ({...d.data(), id: d.id})); if (c === 'svcs') for (const x of S.svcs) if (x.unit) x.unit = UNIT_FIX(x.unit);
+      if (!q.metadata.fromCache) got[c] = true;
+      if (Object.keys(got).length === 5 && !S.ready) { S.ready = true; S.err = ''; clearTimeout(timer); if (S.view === 'home' && !S.apts.length) S.view = 'empty'; }
+      if (S.ready && !['svc', 'apt'].includes(S.view) && !(document.activeElement && document.activeElement.tagName === 'INPUT')) { const y = scrollY; render(); scrollTo(0, y); }
+    }, err => { clearTimeout(timer); S.err = 'Ошибка базы: ' + err.code; render(); });
+  }
+})();
+}
+</script>
+
+</body></html>
