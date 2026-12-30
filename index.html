@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>.chd{display:flex;align-items:flex-start;gap:8px}.chd .cnm{flex:1 1 auto;min-width:0}.chd .camt{flex:0 0 auto;font-weight:700;white-space:nowrap}.chd .pen{margin:-8px -6px -8px 0}.cpv{font-size:14px;margin-top:2px}.mtab{display:grid;grid-template-columns:auto 1fr;column-gap:12px;row-gap:8px;align-items:start;margin-top:12px}.mtab .k{color:var(--mut);font-size:14px;line-height:28px}.mtab .msub{display:block;font-size:13px;color:var(--mut);margin-top:4px}.crows{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);display:grid;row-gap:8px;font-size:15px}.crow{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.crow>div{min-width:0}.crow .cf{font-size:13px;color:var(--mut);margin-top:1px;font-variant-numeric:tabular-nums}.crow .amt{white-space:nowrap;font-variant-numeric:tabular-nums}.cacts{margin-top:12px}:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Коммуналка</title>
 <meta name="claude:search" content="Учёт коммунальных платежей для сдаваемых квартир: вводишь показания счётчиков, приложение считает газ, воду, свет, ОСББ и другие услуги по тарифам и показывает было, стало, расход, тариф и сумму. История месяцев, оплаты и долг жильца, поставщики и тарифы с датами. Похоже на домашнюю бухгалтерию или калькулятор коммуналки.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -386,25 +386,34 @@ function moreView(h) {
 // карточка услуги в месяце для просмотра: ничего не нажмёшь случайно
 const penBtn = (s, lbl) => '<button class="pen" data-a="editLine" data-s="' + esc(s.id) + '" aria-label="' + esc(lbl || 'Изменить') + ': ' + esc(s.name) + '">' + IC.pen + '</button>';
 function lineRead(l, m) {
+  // Карточка услуги: 1) название и сумма, 2) поставщик отдельной строкой, 3) показания столбиком, 4) расчёт, 5) кнопки «скопировать» внизу
   const s = l.svc, p = l.period, u = esc(s.unit || ''), empty = l.kind === 'meter' ? (l.cur === null || l.cur === undefined) : l.amount === null;
-  let h = '<div class="card sc" ' + cv(s) + '><div class="row lh"><span class="b">' + esc(s.name) + (p && p.provider ? ' <span class="m">· ' + esc(p.provider) + '</span>' : '') + '</span><span class="row" style="gap:4px;flex:0 0 auto"><span class="amt">' + (l.amount === null ? '—' : money(l.amount)) + '</span>' + penBtn(s) + '</span></div>';
-  if (l.kind === 'meter' && empty) h += '<div class="calc" style="font-size:15px;margin-top:6px">было ' + (l.prev === null ? '<b>—</b>' : drum(fr(l.prev, s))) + '' + (l.prevSrc && l.prevSrc !== 'start' ? ' <span class="m">(за ' + MONTHS[+l.prevSrc.slice(5) - 1].toLowerCase() + ')</span>' : '') + ' → стало <b>?</b></div>';
-  if (empty) h += '<button class="btn p" style="width:100%;margin-top:8px" data-a="editLine" data-s="' + esc(s.id) + '">' + (l.kind === 'meter' ? 'Вписать показание' : 'Вписать сумму') + '</button>';
-  if (l.kind === 'meter' && !empty) {
-    h += '<div class="calc" style="font-size:15px;margin-top:6px">было ' + drum(fr(l.prev, s)) + ' → стало ' + drum(fr(l.cur, s)) + ' ' + u + (l.date ? '<span class="m"> · снято ' + fmtDate(l.date) + '</span>' : '') + '</div><div class="acts" style="margin-top:6px"><button class="btn" data-a="copyVal" data-v="' + esc(plainRd(l.cur, s)) + '">' + IC.copy + 'показание ' + esc(plainRd(l.cur, s)) + '</button>' + (p && p.account ? '<button class="btn" data-a="copyVal" data-v="' + esc(p.account) + '">' + IC.copy + 'о/р ' + esc(p.account) + '</button>' : '') + '</div>';
-    if (l.repl) h += '<div class="calc">Счётчик меняли: старый снят на ' + esc(fr(l.oldEnd, s)) + ', новый поставлен с ' + esc(fr(l.start, s)) + '</div>';
+  let h = '<div class="card sc" ' + cv(s) + '><div class="chd"><span class="b cnm">' + esc(s.name) + '</span><span class="camt amt">' + (l.amount === null ? '—' : money(l.amount)) + '</span>' + penBtn(s) + '</div>' + (p && p.provider ? '<div class="cpv m">' + esc(p.provider) + '</div>' : '');
+  if (l.kind === 'meter') {
+    const fromM = l.prevSrc && l.prevSrc !== 'start' ? '<span class="msub">за ' + MONTHS[+l.prevSrc.slice(5) - 1].toLowerCase() + '</span>' : '';
+    h += '<div class="mtab"><span class="k">было</span><span>' + (l.prev === null ? '<b>—</b>' : drum(fr(l.prev, s))) + fromM + '</span>'
+      + '<span class="k">стало</span><span>' + (empty ? '<b class="m">?</b>' : drum(fr(l.cur, s)) + ' <span class="m">' + u + '</span>' + (l.date ? '<span class="msub">снято ' + fmtDate(l.date) + '</span>' : '')) + '</span></div>';
+    if (!empty && l.repl) h += '<div class="calc" style="margin-top:6px">Счётчик меняли: старый снят на ' + esc(fr(l.oldEnd, s)) + ', новый поставлен с ' + esc(fr(l.start, s)) + '</div>';
   }
-  if (l.manual) h += '<div class="calc">Сумма взята из квитанции поставщика (вместо расчёта по цене)</div>';
-  else if (s.kind === 'bill' && l.amount !== null) h += '<div class="calc">' + (l.carried ? 'Новой квитанции нет — взята сумма за ' + ymName(l.carried).toLowerCase() : 'Сумма из квитанции') + '</div>';
+  if (empty) h += '<button class="btn p" style="width:100%;margin-top:12px" data-a="editLine" data-s="' + esc(s.id) + '">' + (l.kind === 'meter' ? 'Вписать показание' : 'Вписать сумму') + '</button>';
+  // расчёт: строка = что считаем (жирнее) + формула мелко под ней, сумма справа; одну строку, которая повторяет сумму в заголовке, не показываем
+  const rows = [];
+  if (l.manual) rows.push(['Сумма из квитанции поставщика', 'вместо расчёта по цене', null]);
+  else if (s.kind === 'bill' && l.amount !== null) rows.push([l.carried ? 'Новой квитанции нет' : 'Сумма из квитанции', l.carried ? 'взята сумма за ' + ymName(l.carried).toLowerCase() : '', null]);
   else if (l.amount !== null) {
-    h += '<div class="calc">';
-    if (s.kind === 'meter') h += '<div><span>Расход</span><span class="n">' + dec(l.use, 3) + ' ' + u + '</span></div>';
-    for (const pt of l.parts) h += '<div><span>' + esc(pt.label || 'Сумма') + (pt.basis === 'sum' ? '' : ': ' + (dec(pt.q, 3) + ' ' + BUNIT(pt.basis, s)).trim() + ' × ' + dec(pt.r) + ' ₴') + '</span><span class="n">' + money(pt.k) + '</span></div>';
-    if (l.fee) h += '<div><span>' + (s.kind === 'meter' ? 'Абонплата' : 'В месяц') + '</span><span class="n">' + money(l.fee) + '</span></div>';
-    h += '</div>';
+    const many = l.parts.length + (l.fee ? 1 : 0) > 1;
+    for (const pt of l.parts) {
+      const f = pt.basis === 'sum' ? '' : (dec(pt.q, 3) + ' ' + BUNIT(pt.basis, s)).trim() + ' × ' + dec(pt.r) + ' ₴';
+      if (s.kind === 'meter' && !many) rows.push(['Расход ' + dec(l.use, 3) + ' ' + (s.unit || ''), '× ' + dec(pt.r) + ' ₴ за ' + (s.unit || 'ед.'), pt.k]);
+      else if (many || f) rows.push([pt.label || (s.kind === 'meter' ? 'Расход' : 'Сумма'), f, pt.k]);
+    }
+    if (l.fee) rows.push([s.kind === 'meter' ? 'Абонплата' : 'В месяц', '', l.fee]);
   }
+  if (rows.length === 1) rows[0][2] = null; // одна строка: её сумма уже стоит в заголовке карточки
+  if (rows.length) h += '<div class="crows">' + rows.map(([a, f, k]) => '<div class="crow"><div><div>' + esc(a) + '</div>' + (f ? '<div class="cf">' + esc(f) + '</div>' : '') + '</div>' + (k === null ? '' : '<span class="amt">' + money(k) + '</span>') + '</div>').join('') + '</div>';
   if (l.err && !empty) h += '<div class="msg e">' + esc(l.err) + '</div>';
   for (const w of l.warn) h += '<div class="msg w">' + esc(w) + '</div>';
+  if (l.kind === 'meter' && !empty) h += '<div class="acts cacts"><button class="btn" data-a="copyVal" data-v="' + esc(plainRd(l.cur, s)) + '">' + IC.copy + 'показание ' + esc(plainRd(l.cur, s)) + '</button>' + (p && p.account ? '<button class="btn" data-a="copyVal" data-v="' + esc(p.account) + '">' + IC.copy + 'о/р ' + esc(p.account) + '</button>' : '') + '</div>';
   return h + '</div>';
 }
 const lineBtns = '<div class="row" style="gap:8px;margin-top:12px"><button class="btn" style="flex:1" data-a="cancelLine">Отменить</button><button class="btn p" style="flex:1" data-a="saveLine">Сохранить</button></div>';
