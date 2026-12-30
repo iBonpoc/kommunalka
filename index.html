@@ -1000,12 +1000,18 @@ function billBlock(d, total) {
   const num = v => esc(String(v || '—').split(' ')[0]), unit = v => esc(String(v || '').split(' ').slice(1).join(' '));
   const isMeter = it => (it.rows || []).some(r => r[0] === 'Стало');
   const parse = r => { const v = String(r[1] || ''), i = v.lastIndexOf(' = '); return i > 0 ? {l: r[0], f: v.slice(0, i), res: v.slice(i + 3)} : {l: r[0], f: '', res: v}; };
-  const card = it => {
-    const rows = (it.rows || []).filter(r => !['Было', 'Стало', 'Расход'].includes(r[0])).map(parse);
-    let x = '<div class="card sc svc" ' + cv({name: it.name}) + '><div class="svh"><div class="svn">' + esc(it.name) + (it.provider ? '<span class="svp">' + esc(it.provider) + '</span>' : '') + '</div><div class="sva">' + money(it.amount) + '</div></div>';
-    if (isMeter(it)) x += '<div class="mtr"><span class="k">было</span> ' + drum(String(rowOf(it, 'Было') || '').split(' ')[0]) + ' <span class="ar">→</span> <span class="k">стало</span> ' + drum(String(rowOf(it, 'Стало') || '').split(' ')[0]) + '<span class="use">расход <b>' + num(rowOf(it, 'Расход')) + '</b> ' + unit(rowOf(it, 'Расход')) + '</span></div>';
-    if (rows.length === 1) { const r = rows[0]; x += '<div class="svf">' + (r.f ? (r.l && r.l !== 'Тариф' ? esc(r.l) + ': ' : '') + esc(r.f) : esc(r.l)) + '</div>'; }
-    else x += '<div class="svbd">' + rows.map(r => '<div class="svr"><span>' + esc(r.l) + '</span><span class="amt">' + esc(r.res) + '</span>' + (r.f ? '<span class="f">' + esc(r.f) + '</span>' : '') + '</div>').join('') + '</div>';
+  const card = it => { // как карточка у владельца: название и сумма, поставщик, показания столбиком, расчёт, лицевой счёт внизу
+    const dt = r => (String((r || [])[2] || '').match(/\d{2}\.\d{2}\.\d{4}/) || [''])[0];
+    const rB = (it.rows || []).find(r => r[0] === 'Было'), rS = (it.rows || []).find(r => r[0] === 'Стало'), rU = (it.rows || []).find(r => r[0] === 'Расход');
+    const accR = (it.rows || []).find(r => r[0] === 'Лицевой счёт');
+    const rows = (it.rows || []).filter(r => !['Было', 'Стало', 'Расход', 'Лицевой счёт'].includes(r[0]) && !/счётчик —/.test(r[0])).map(parse);
+    let x = '<div class="card sc" ' + cv({name: it.name}) + '><div class="chd"><span class="b cnm">' + esc(it.name) + '</span><span class="camt amt">' + money(it.amount) + '</span></div>' + (it.provider ? '<div class="cpv m">' + esc(it.provider) + '</div>' : '');
+    if (isMeter(it)) x += '<div class="mtab"><span class="k">было</span><span>' + drum(num(rB && rB[1])) + (dt(rB) ? '<span class="msub">на ' + dt(rB) + '</span>' : '') + '</span><span class="k">стало</span><span>' + drum(num(rS && rS[1])) + ' <span class="m">' + unit(rS && rS[1]) + '</span>' + (dt(rS) ? '<span class="msub">снято ' + dt(rS) + '</span>' : '') + '</span></div>';
+    const lines = rows.map(r => [r.l, r.f, r.res]);
+    if (isMeter(it) && rU && lines.length === 1) lines[0] = ['Расход ' + String(rU[1] || ''), lines[0][1], lines[0][2]];
+    if (lines.length === 1) { if (!lines[0][1]) lines.length = 0; else lines[0][2] = ''; } // одна строка: сумма уже в заголовке, а без формулы она ничего не добавляет
+    if (lines.length) x += '<div class="crows">' + lines.map(([l, f, res]) => '<div class="crow"><div><div>' + esc(l) + '</div>' + (f ? '<div class="cf">' + esc(f) + '</div>' : '') + '</div>' + (res ? '<span class="amt">' + esc(res) + '</span>' : '') + '</div>').join('') + '</div>';
+    if (accR) x += '<div class="m" style="font-size:13px;margin-top:10px">Лицевой счёт ' + esc(accR[1]) + '</div>';
     return x + '</div>';
   };
   const met = d.items.filter(isMeter), fix = d.items.filter(it => !isMeter(it)), sum = a => a.reduce((x, it) => x + (it.amount || 0), 0);
