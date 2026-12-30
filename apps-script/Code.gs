@@ -67,10 +67,10 @@ function api_load(k) {
     let x; try { x = JSON.parse(r[2]); } catch (e) { return; }
     x.id = String(r[1]); data[c].push(x);
   });
-  if (role === 'tenant') { // жильцу — только его счета: без заметок, ссылок, дел и черновиков
+  if (role === 'tenant') { // жильцу — только его счета: без заметок, ссылок и дел; неотправленный месяц — как предварительный расчёт
     data.apts = data.apts.map(a => ({id: a.id, name: a.name, address: a.address, tenant: a.tenant, area: a.area, residents: a.residents, lang: a.lang, order: a.order, cards: a.cards || []})); // карты для оплаты — чтобы жилец мог скопировать номер
     data.svcs = data.svcs.map(s => { const y = Object.assign({}, s); delete y.info; delete y.links; delete y.send; delete y.pay; return y; });
-    data.months = data.months.filter(m => m.issued).map(m => { const y = Object.assign({}, m); delete y.log; return y; });
+    data.months = data.months.map(m => { const y = Object.assign({}, m); delete y.log; return y; }); // и неотправленные: жилец видит уже внесённое как предварительный расчёт
     data.todo = [];
   }
   const out = {role: role, data: data};
