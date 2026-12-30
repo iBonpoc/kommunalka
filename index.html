@@ -794,7 +794,7 @@ const A = {
   editMonth() { const m = S.months.find(x => x.id === S.aptId + '_' + S.ym); const go = () => { const c = calc(S.ym), l = c.lines.find(x => x.amount === null) || c.lines[0]; if (l) A.editLine({dataset: {s: l.svc.id}}); }; if (m && m.issued) { confirmSheet('Этот месяц уже отправлен жильцу. Отправленный счёт не изменится: если сумма поменяется, разницу можно будет перенести перерасчётом в следующий месяц. Изменить?', 'Изменить', go); return 'noRender'; } go(); return 'noRender'; },
   editLine(el) {
     const sid = el.dataset.s, m = S.months.find(x => x.id === S.aptId + '_' + S.ym);
-    const go = () => { S.mEdit = {ym: S.ym, sid, snap: clone(S.months.filter(x => x.apt === S.aptId)), ok: (S.mEdit || {}).ok || !!(m && m.issued)}; S.editPrev = {}; render(); const c = document.getElementById('ed-' + sid); if (c) { c.scrollIntoView({block: 'center'}); const i = c.querySelector('input:not([readonly])'); if (i) i.focus({preventScroll: true}); } };
+    const go = () => { S.mEdit = {ym: S.ym, sid, snap: clone(S.months.filter(x => x.apt === S.aptId)), ok: (S.mEdit || {}).ok || !!(m && m.issued)}; S.editPrev = {}; render(); const fx = () => { const c = document.getElementById('ed-' + sid); if (c) { c.scrollIntoView({block: 'center'}); const i = c.querySelector('input:not([readonly])'); if (i && document.activeElement !== i) i.focus({preventScroll: true}); } }; fx(); setTimeout(fx, 0); }; // второй раз — после перерисовки, которая идёт следом за кнопкой «Изменить» в окне подтверждения
     if (m && m.issued && !(S.mEdit && S.mEdit.ym === S.ym && S.mEdit.ok)) { confirmSheet('Этот месяц уже отправлен жильцу. Отправленный счёт не изменится: если сумма поменяется, разницу можно будет перенести перерасчётом в следующий месяц. Изменить?', 'Изменить', go); return 'noRender'; }
     go(); return 'noRender';
   },
@@ -957,13 +957,15 @@ if (!window.claude) window.claude = (() => {
   };
   const keyP = Promise.resolve(new URLSearchParams(location.search).get('k') || '');
   const subs = {}, errs = []; let pending = 0, tm = null;
+  let gen = 0; // растёт при каждой записи: ответ сервера, начатый до записи, не должен вернуть на экран старые цифры
   async function pull() {
-    if (pending) return;
-    try { const r = await run('api_load', await keyP); S.role = r.role; S.tKey = r.tenantKey || ''; for (const c in subs) { const docs = (r.data[c] || []).map(x => ({id: x.id, data: () => x})); subs[c].forEach(cb => cb({docs, metadata: {fromCache: false}})); } }
+    if (pending || S.pending > 0) return;
+    const g = gen;
+    try { const r = await run('api_load', await keyP); if (pending || S.pending > 0 || g !== gen) return; S.role = r.role; S.tKey = r.tenantKey || ''; for (const c in subs) { const docs = (r.data[c] || []).map(x => ({id: x.id, data: () => x})); subs[c].forEach(cb => cb({docs, metadata: {fromCache: false}})); } }
     catch (e) { errs.forEach(f => f(e)); }
   }
   setInterval(pull, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
-  const write = async (fn, ...a) => { pending++; try { return await run(fn, await keyP, ...a); } finally { pending--; } };
+  const write = async (fn, ...a) => { pending++; gen++; try { return await run(fn, await keyP, ...a); } finally { pending--; } };
   const db = {collection: n => ({
     onSnapshot(cb, err) { (subs[n] = subs[n] || []).push(cb); if (err) errs.push(err); clearTimeout(tm); tm = setTimeout(pull, 0); return () => {}; },
     doc: id => ({set: x => write('api_set', n, id, JSON.stringify(x)), delete: () => write('api_del', n, id)})})};
