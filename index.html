@@ -798,7 +798,7 @@ const A = {
     if (m && m.issued && !(S.mEdit && S.mEdit.ym === S.ym && S.mEdit.ok)) { confirmSheet('Этот месяц уже отправлен жильцу. Отправленный счёт не изменится: если сумма поменяется, разницу можно будет перенести перерасчётом в следующий месяц. Изменить?', 'Изменить', go); return 'noRender'; }
     go(); return 'noRender';
   },
-  saveLine() { const a = document.activeElement; if (a && a.blur) a.blur(); const sid = S.mEdit && S.mEdit.sid; S.mEdit = null; S.editPrev = {}; saveMark(); setTimeout(() => { const c = document.querySelector('[data-a="editLine"][data-s="' + sid + '"]'); if (c) c.closest('.card').scrollIntoView({block: 'center'}); }, 0); },
+  saveLine() { const a = document.activeElement; if (a && a.dataset && a.dataset.f && a._saved !== a.value) a.dispatchEvent(new Event('change', {bubbles: true})); if (a && a.blur) a.blur(); /* Safari на iPhone не всегда шлёт «change», если поле правил скрипт (запятая в показании) — сохраняем сами */ const sid = S.mEdit && S.mEdit.sid; S.mEdit = null; S.editPrev = {}; saveMark(); setTimeout(() => { const c = document.querySelector('[data-a="editLine"][data-s="' + sid + '"]'); if (c) c.closest('.card').scrollIntoView({block: 'center'}); }, 0); },
   cancelLine() {
     const a = document.activeElement; if (a && a.blur) a.blur();
     const ed = S.mEdit; S.mEdit = null; S.editPrev = {}; if (!ed) return;
@@ -913,6 +913,7 @@ document.addEventListener('change', e => {
   if (S.view === 'svc' && t.dataset && ['rate', 'qty', 'from'].includes(t.dataset.k)) { const y = scrollY; render(); scrollTo(0, y); return; }
   if (t.id === 'restore' && t.files[0]) { t.files[0].text().then(txt => { let d; try { d = JSON.parse(txt); } catch (x) { S.err = 'Файл не читается'; closeSheet(); render(); return; } if (d.app !== 'kommunalka') { S.err = 'Это не копия Коммуналки'; closeSheet(); render(); return; } for (const c of ['apts', 'svcs', 'months', 'pays', 'todo']) for (const doc of d[c] || []) save(c, doc.id, doc); if (!apt() && S.apts.length) { S.aptId = S.apts[0].id; try { localStorage.setItem('apt', S.aptId); } catch (x) {} S.view = 'home'; } closeSheet(); render(); }); return; }
   if (t.dataset.f && S.view === 'month') {
+    if (t._saved === t.value) return; t._saved = t.value; // не сохранять одно и то же дважды (кнопка «Сохранить» + сам браузер)
     const m = clone(S.months.find(x => x.id === S.aptId + '_' + S.ym)), sid = t.dataset.s, v = t.value.trim();
     if (t.dataset.ro) return;
     if (t.dataset.f === 'prevCur') { const src = clone(S.months.find(x => x.id === S.aptId + '_' + t.dataset.src)), n = Core.num(v); if (!src || n === null) { S.err = 'Не число: ' + v; render(); return; } src.r = src.r || {}; src.r[sid] = {...(src.r[sid] || {}), cur: n}; save('months', src.id, src); if (src.issued) S.err = ymName(src.ym) + ' уже выставлен — откройте его и перенесите разницу перерасчётом.'; delete S.editPrev[S.ym + ':' + sid]; const y = scrollY; render(); scrollTo(0, y); return; }
